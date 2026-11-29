@@ -1,12 +1,13 @@
-
 using System;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace PokeMatch.WPF.ViewModels
 {
-    public partial class GamePlayViewModel : ObservableObject
+    public partial class GamePlayViewModel : ObservableObject, IDisposable
     {
+        private bool _isDisposed;
+
         [ObservableProperty]
         private bool _isPaused;
 
@@ -38,14 +39,33 @@ namespace PokeMatch.WPF.ViewModels
             IsPaused = false;
         }
 
+        [RelayCommand]
         public void TogglePause()
         {
             IsPaused = !IsPaused;
         }
 
+        [RelayCommand]
+        private void Back()
+        {
+            ReturnToMainMenu();
+        }
+
         private void ReturnToMainMenu()
         {
             MainMenuRequested?.Invoke();
+        }
+
+        public void Dispose()
+        {
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            _isDisposed = true;
+            PauseMenu.ResumeRequested -= Resume;
+            PauseMenu.MainMenuRequested -= ReturnToMainMenu;
         }
     }
 }
