@@ -7,7 +7,8 @@
              xmlns:converters="clr-namespace:PokeMatch.WPF.Converters"
              mc:Ignorable="d"
              d:DesignHeight="720" d:DesignWidth="1280"
-             MinWidth="800" MinHeight="450">
+             MinWidth="800" MinHeight="450"
+             Focusable="True">
 
     <UserControl.Resources>
         <converters:PercentageConverter x:Key="PercentageConverter"/>
@@ -23,9 +24,10 @@
         <Style x:Key="GameActionButton"
                TargetType="Button"
                BasedOn="{StaticResource PixelMenuButton}">
-            <Setter Property="Width" Value="135"/>
+            <Setter Property="Width" Value="150"/>
             <Setter Property="Height" Value="38"/>
             <Setter Property="Margin" Value="8,0"/>
+            <Setter Property="Padding" Value="18,0,6,0"/>
             <Setter Property="FontSize" Value="11"/>
         </Style>
     </UserControl.Resources>
@@ -94,7 +96,7 @@
                 <Button Grid.Column="2"
                         Content="BACK"
                         Style="{StaticResource GameActionButton}"
-                        Width="110"
+                        Width="124"
                         HorizontalAlignment="Right"
                         VerticalAlignment="Center"
                         Command="{Binding BackCommand}"/>
@@ -167,11 +169,13 @@
         </Border>
 
         <!-- PAUSE MENU OVERLAY -->
-        <ContentControl Grid.Row="0"
+        <ContentControl x:Name="PauseMenuOverlay"
+                Grid.Row="0"
                 Grid.RowSpan="3"
                 Content="{Binding PauseMenu}"
                 Visibility="{Binding IsPaused,
                     Converter={StaticResource BooleanToVisibilityConverter}}"
+                IsVisibleChanged="PauseMenuOverlay_IsVisibleChanged"
                 Panel.ZIndex="100"/>
     </Grid>
 </UserControl>
