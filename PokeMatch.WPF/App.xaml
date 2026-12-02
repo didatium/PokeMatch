@@ -128,7 +128,7 @@
 										   Foreground="#F6C85F"
 										   HorizontalAlignment="Left"
 										   VerticalAlignment="Center"
-										   Margin="10,0,0,0"
+										   Margin="10,-2,0,0"
 										   Opacity="0"/>
 
 								<!-- Nội dung Button -->
@@ -245,6 +245,10 @@
         
         <DataTemplate DataType="{x:Type vm:PauseMenuViewModel}">
             <v:PauseMenuView/>
+        </DataTemplate>
+
+        <DataTemplate DataType="{x:Type vm:SettingsMenuViewModel}">
+            <v:SettingsMenuView/>
         </DataTemplate>
 
     </Application.Resources>
