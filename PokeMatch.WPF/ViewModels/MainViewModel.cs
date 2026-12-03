@@ -1,19 +1,23 @@
-﻿
+﻿using System;
 using CommunityToolkit.Mvvm.ComponentModel;
+using PokeMatch.WPF.Models;
+using PokeMatch.WPF.Services;
 
 namespace PokeMatch.WPF.ViewModels
 {
     public partial class MainViewModel : ObservableObject
     {
+        private readonly IGameSaveService _saveService;
+
         [ObservableProperty]
         private ObservableObject _currentView = null!;
 
-        private SettingsMenuViewModel? _settingsMenu;
+        private SettingsMenuViewModel _settingsMenu;
 
-        public SettingsMenuViewModel? SettingsMenu
+        public SettingsMenuViewModel SettingsMenu
         {
             get => _settingsMenu;
-            set => SetProperty(ref _settingsMenu, value);
+            private set => SetProperty(ref _settingsMenu, value);
         }
 
         private bool _isSettingsOpen;
@@ -24,8 +28,18 @@ namespace PokeMatch.WPF.ViewModels
             set => SetProperty(ref _isSettingsOpen, value);
         }
 
-        public MainViewModel()
+        public MainViewModel() : this(null)
         {
+        }
+
+        public MainViewModel(IGameSaveService? saveService)
+        {
+            _saveService = saveService ?? new GameSaveService();
+
+            // Giữ một instance SettingsMenuViewModel để không bị reset âm lượng/độ sáng khi đóng mở lại
+            _settingsMenu = new SettingsMenuViewModel();
+            _settingsMenu.BackRequested += CloseSettings;
+
             ShowMainMenu();
         }
 
@@ -35,21 +49,56 @@ namespace PokeMatch.WPF.ViewModels
             CloseSettings();
             DetachCurrentView(disposeGamePlay: true);
 
-            var menuViewModel = new MenuViewModel();
+            var menuViewModel = new MenuViewModel(_saveService.HasValidSave());
 
             menuViewModel.NewGameRequested += OpenGamePlay;
+            menuViewModel.ContinueRequested += ContinueGamePlay;
             menuViewModel.SettingsRequested += OpenSettings;
 
             CurrentView = menuViewModel;
         }
 
-        // Mở Gameplay.
+        // Mở Gameplay mới.
         private void OpenGamePlay()
         {
-            DetachCurrentView();
+            DetachCurrentView(disposeGamePlay: true);
+            _saveService.DeleteSave();
 
-            var gamePlayViewModel = new GamePlayViewModel();
+            var gamePlayViewModel = new GamePlayViewModel(saveService: _saveService);
+            AttachGamePlayViewModel(gamePlayViewModel);
+        }
 
+        // Khôi phục ván chơi từ file save JSON.
+        private void ContinueGamePlay()
+        {
+            if (!_saveService.TryLoad(out var saveData, out var restoredBoard) ||
+                saveData == null ||
+                restoredBoard == null)
+            {
+                if (CurrentView is MenuViewModel menu)
+                {
+                    menu.CanContinue = false;
+                }
+                return;
+            }
+
+            DetachCurrentView(disposeGamePlay: true);
+
+            var options = new GamePlayOptions
+            {
+                Rows = saveData.Rows,
+                Columns = saveData.Columns
+            };
+            var gamePlayViewModel = new GamePlayViewModel(
+                options: options,
+                saveService: _saveService,
+                initialSave: saveData);
+
+            AttachGamePlayViewModel(gamePlayViewModel);
+        }
+
+        private void AttachGamePlayViewModel(GamePlayViewModel gamePlayViewModel)
+        {
             gamePlayViewModel.MainMenuRequested += ShowMainMenu;
             gamePlayViewModel.SettingsRequested += OpenSettings;
 
@@ -62,22 +111,12 @@ namespace PokeMatch.WPF.ViewModels
             if (IsSettingsOpen)
                 return;
 
-            SettingsMenu = new SettingsMenuViewModel();
-
-            SettingsMenu.BackRequested += CloseSettings;
-
             IsSettingsOpen = true;
         }
 
         // Đóng Settings Popup.
-        private void CloseSettings()
+        public void CloseSettings()
         {
-            if (SettingsMenu != null)
-            {
-                SettingsMenu.BackRequested -= CloseSettings;
-            }
-
-            SettingsMenu = null;
             IsSettingsOpen = false;
         }
 
@@ -87,6 +126,7 @@ namespace PokeMatch.WPF.ViewModels
             if (CurrentView is MenuViewModel menuViewModel)
             {
                 menuViewModel.NewGameRequested -= OpenGamePlay;
+                menuViewModel.ContinueRequested -= ContinueGamePlay;
                 menuViewModel.SettingsRequested -= OpenSettings;
             }
             else if (CurrentView is GamePlayViewModel gamePlayViewModel)

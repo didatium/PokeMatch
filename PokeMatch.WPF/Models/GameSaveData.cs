@@ -20,6 +20,10 @@ namespace PokeMatch.WPF.Models
 
         public int Score { get; set; }
 
+        public int Level { get; set; } = 1;
+
+        public int LevelStartScore { get; set; }
+
         public int RemainingSeconds { get; set; }
 
         public int Lives { get; set; }
@@ -40,12 +44,16 @@ namespace PokeMatch.WPF.Models
             int score,
             int remainingSeconds,
             int lives,
-            string difficulty = "EASY")
+            string difficulty = "EASY",
+            int level = 1,
+            int levelStartScore = 0)
         {
             ArgumentNullException.ThrowIfNull(board);
             if (score < 0) throw new ArgumentOutOfRangeException(nameof(score), "Score phải >= 0.");
             if (remainingSeconds < 0) throw new ArgumentOutOfRangeException(nameof(remainingSeconds), "RemainingSeconds phải >= 0.");
             if (lives < 0) throw new ArgumentOutOfRangeException(nameof(lives), "Lives phải >= 0.");
+            if (level < 1) throw new ArgumentOutOfRangeException(nameof(level), "Level phải >= 1.");
+            if (levelStartScore < 0) throw new ArgumentOutOfRangeException(nameof(levelStartScore), "LevelStartScore phải >= 0.");
 
             var matrix = board.ToMatrix();
             var jagged = new int[board.Rows][];
@@ -66,6 +74,8 @@ namespace PokeMatch.WPF.Models
                 Rows = board.Rows,
                 Columns = board.Columns,
                 Score = score,
+                Level = level,
+                LevelStartScore = Math.Min(levelStartScore, score),
                 RemainingSeconds = remainingSeconds,
                 Lives = lives,
                 BoardMatrix = jagged,
@@ -137,7 +147,7 @@ namespace PokeMatch.WPF.Models
         public bool IsResumable(out BoardModel? board)
         {
             board = null;
-            if (Score < 0 || RemainingSeconds <= 0 || Lives <= 0)
+            if (Score < 0 || Level < 1 || LevelStartScore < 0 || RemainingSeconds <= 0 || Lives <= 0)
             {
                 return false;
             }
