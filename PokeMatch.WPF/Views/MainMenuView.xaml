@@ -9,11 +9,6 @@
     <!-- ========================================== -->
 
     <UserControl.Resources>
-
-        <!-- Boolean to Visibility Converter -->
-        <BooleanToVisibilityConverter
-            x:Key="BoolToVisibility"/>
-
         <!-- Color Palette -->
         <SolidColorBrush x:Key="MenuBackground"
                          Color="#10182B"/>
@@ -39,6 +34,7 @@
         <!-- Background Decoration -->
         <Grid>
 
+            <!-- TRANG TRÍ NỀN HÌNH TRÒN - ĐỂ DỰ PHÒNG TRƯỜNG HỢP CÓ BACKUP
             <Ellipse Width="500"
                      Height="500"
                      Fill="#203B65"
@@ -54,6 +50,55 @@
                      HorizontalAlignment="Right"
                      VerticalAlignment="Bottom"
                      Margin="0,0,-180,-200"/>
+            -->
+
+            <Polygon Width="500"
+         Height="500"
+         Fill="#203B65"
+         Opacity="0.25"
+         HorizontalAlignment="Left"
+         VerticalAlignment="Top"
+         Margin="-200,-250,0,0"
+         Stretch="Fill"
+         Points="
+             150,0 350,0
+             350,25 400,25
+             400,75 450,75
+             450,150 475,150
+             475,350 450,350
+             450,425 400,425
+             400,475 350,475
+             350,500 150,500
+             150,475 100,475
+             100,425 50,425
+             50,350 25,350
+             25,150 50,150
+             50,75 100,75
+             100,25 150,25"/>
+
+            <Polygon Width="450"
+         Height="450"
+         Fill="#354C70"
+         Opacity="0.15"
+         HorizontalAlignment="Right"
+         VerticalAlignment="Bottom"
+         Margin="0,0,-180,-200"
+         Stretch="Fill"
+         Points="
+             135,0 315,0
+             315,22 360,22
+             360,67 405,67
+             405,135 427,135
+             427,315 405,315
+             405,382 360,382
+             360,427 315,427
+             315,450 135,450
+             135,427 90,427
+             90,382 45,382
+             45,315 22,315
+             22,135 45,135
+             45,67 90,67
+             90,22 135,22"/>
 
         </Grid>
 
@@ -148,91 +193,6 @@
                            Margin="0,25,0,0"/>
 
             </StackPanel>
-
-        </Grid>
-
-
-        <!-- ====================================== -->
-        <!-- SETTINGS POPUP                         -->
-        <!-- ====================================== -->
-
-        <Grid Background="#CC080F1D"
-              Panel.ZIndex="10"
-              Visibility="{Binding IsSettingsOpen,
-                           Converter={StaticResource BoolToVisibility}}">
-
-
-            <!-- SETTINGS PANEL -->
-
-            <Border Width="430"
-                    Padding="30"
-                    Background="{StaticResource MenuPanel}"
-                    BorderBrush="{StaticResource MenuAccent}"
-                    BorderThickness="3"
-                    HorizontalAlignment="Center"
-                    VerticalAlignment="Center">
-
-
-                <StackPanel>
-
-
-                    <!-- TITLE -->
-                    <TextBlock Text="SETTINGS"
-                               Style="{StaticResource EnglishPixelText}"
-                               FontSize="22"
-                               FontWeight="Bold"
-                               Foreground="{StaticResource MenuAccent}"
-                               HorizontalAlignment="Center"
-                               Margin="0,0,0,30"/>
-
-                    <!-- MUSIC VOLUME -->
-                    <TextBlock Text="MUSIC VOLUME"
-                               Style="{StaticResource EnglishPixelText}"
-                               FontSize="13"
-                               FontWeight="Bold"
-                               Foreground="{StaticResource MenuText}"/>
-
-                    <Slider Minimum="0"
-                            Maximum="100"
-                            Value="{Binding MusicVolume, Mode=TwoWay}"
-                            Margin="0,10,0,25"/>
-
-                    <!-- SOUND EFFECTS VOLUME -->
-                    <TextBlock Text="SOUND EFFECTS VOLUME"
-                               Style="{StaticResource EnglishPixelText}"
-                               FontSize="13"
-                               FontWeight="Bold"
-                               Foreground="{StaticResource MenuText}"/>
-
-                    <Slider Minimum="0"
-                            Maximum="100"
-                            Value="{Binding SoundEffectsVolume, Mode=TwoWay}"
-                            Margin="0,10,0,25"/>
-
-                    <!-- BRIGHTNESS -->
-                    <TextBlock Text="BRIGHTNESS"
-                               Style="{StaticResource EnglishPixelText}"
-                               FontSize="13"
-                               FontWeight="Bold"
-                               Foreground="{StaticResource MenuText}"/>
-
-                    <Slider Minimum="30"
-                            Maximum="100"
-                            Value="{Binding Brightness, Mode=TwoWay}"
-                            Margin="0,10,0,30"/>
-
-
-                    <!-- BACK BUTTON -->
-
-                    <Button Content="BACK"
-                            Style="{StaticResource PixelMenuButton}"
-                            Width="200"
-                            HorizontalAlignment="Center"
-                            Command="{Binding CloseSettingsCommand}"/>
-
-                </StackPanel>
-
-            </Border>
 
         </Grid>
 

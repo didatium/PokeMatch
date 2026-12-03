@@ -131,6 +131,9 @@ namespace PokeMatch.WPF.ViewModels
         // Thông báo cho MainViewModel khi cần quay về Menu.
         public event Action? MainMenuRequested;
 
+        // Thông báo cho MainViewModel khi cần mở Settings.
+        public event Action? SettingsRequested;
+
         public GamePlayViewModel(
             GamePlayOptions? options = null,
             IGameClock? clock = null,
@@ -149,6 +152,9 @@ namespace PokeMatch.WPF.ViewModels
 
             // Nhận yêu cầu quay về Main Menu.
             PauseMenu.MainMenuRequested += ReturnToMainMenu;
+
+            // Nhận yêu cầu mở Settings.
+            PauseMenu.SettingsRequested += OpenSettings;
 
             _clock.Tick += OnClockTick;
             StartNewGame();
@@ -523,6 +529,11 @@ namespace PokeMatch.WPF.ViewModels
             MainMenuRequested?.Invoke();
         }
 
+        private void OpenSettings()
+        {
+            SettingsRequested?.Invoke();
+        }
+
         public void Dispose()
         {
             if (_isDisposed)
@@ -535,6 +546,7 @@ namespace PokeMatch.WPF.ViewModels
             PauseMenu.ResumeRequested -= Resume;
             PauseMenu.RestartRequested -= Restart;
             PauseMenu.MainMenuRequested -= ReturnToMainMenu;
+            PauseMenu.SettingsRequested -= OpenSettings;
 
             CancelPending();
             _statusTimer?.Dispose();

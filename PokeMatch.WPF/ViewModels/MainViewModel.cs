@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+﻿
+using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace PokeMatch.WPF.ViewModels
 {
@@ -6,6 +7,22 @@ namespace PokeMatch.WPF.ViewModels
     {
         [ObservableProperty]
         private ObservableObject _currentView = null!;
+
+        private SettingsMenuViewModel? _settingsMenu;
+
+        public SettingsMenuViewModel? SettingsMenu
+        {
+            get => _settingsMenu;
+            set => SetProperty(ref _settingsMenu, value);
+        }
+
+        private bool _isSettingsOpen;
+
+        public bool IsSettingsOpen
+        {
+            get => _isSettingsOpen;
+            set => SetProperty(ref _isSettingsOpen, value);
+        }
 
         public MainViewModel()
         {
@@ -15,12 +32,13 @@ namespace PokeMatch.WPF.ViewModels
         // Hiển thị Main Menu.
         private void ShowMainMenu()
         {
-            DetachCurrentView();
+            CloseSettings();
+            DetachCurrentView(disposeGamePlay: true);
 
             var menuViewModel = new MenuViewModel();
 
-            // Khi nhấn NEW GAME, chuyển sang Gameplay.
             menuViewModel.NewGameRequested += OpenGamePlay;
+            menuViewModel.SettingsRequested += OpenSettings;
 
             CurrentView = menuViewModel;
         }
@@ -32,22 +50,54 @@ namespace PokeMatch.WPF.ViewModels
 
             var gamePlayViewModel = new GamePlayViewModel();
 
-            // Khi nhấn MAIN MENU, quay lại Menu.
             gamePlayViewModel.MainMenuRequested += ShowMainMenu;
+            gamePlayViewModel.SettingsRequested += OpenSettings;
 
             CurrentView = gamePlayViewModel;
         }
 
-        private void DetachCurrentView()
+        // Mở Settings dưới dạng Popup.
+        private void OpenSettings()
         {
-            if (CurrentView is MenuViewModel oldMenu)
+            if (IsSettingsOpen)
+                return;
+
+            SettingsMenu = new SettingsMenuViewModel();
+
+            SettingsMenu.BackRequested += CloseSettings;
+
+            IsSettingsOpen = true;
+        }
+
+        // Đóng Settings Popup.
+        private void CloseSettings()
+        {
+            if (SettingsMenu != null)
             {
-                oldMenu.NewGameRequested -= OpenGamePlay;
+                SettingsMenu.BackRequested -= CloseSettings;
             }
-            else if (CurrentView is GamePlayViewModel oldGamePlay)
+
+            SettingsMenu = null;
+            IsSettingsOpen = false;
+        }
+
+        // Hủy đăng ký sự kiện màn hình hiện tại.
+        private void DetachCurrentView(bool disposeGamePlay = false)
+        {
+            if (CurrentView is MenuViewModel menuViewModel)
             {
-                oldGamePlay.MainMenuRequested -= ShowMainMenu;
-                oldGamePlay.Dispose();
+                menuViewModel.NewGameRequested -= OpenGamePlay;
+                menuViewModel.SettingsRequested -= OpenSettings;
+            }
+            else if (CurrentView is GamePlayViewModel gamePlayViewModel)
+            {
+                gamePlayViewModel.MainMenuRequested -= ShowMainMenu;
+                gamePlayViewModel.SettingsRequested -= OpenSettings;
+
+                if (disposeGamePlay)
+                {
+                    gamePlayViewModel.Dispose();
+                }
             }
         }
     }
