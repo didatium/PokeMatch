@@ -17,6 +17,9 @@ namespace PokeMatch.WPF.ViewModels
         // Thông báo cho MainViewModel khi cần quay về Menu.
         public event Action? MainMenuRequested;
 
+        // Thông báo cho MainViewModel khi cần mở Settings.
+        public event Action? SettingsRequested;
+
         public GamePlayViewModel()
         {
             PauseMenu = new PauseMenuViewModel();
@@ -25,6 +28,13 @@ namespace PokeMatch.WPF.ViewModels
 
             // Nhận yêu cầu quay về Main Menu.
             PauseMenu.MainMenuRequested += ReturnToMainMenu;
+
+            // Nhận yêu cầu mở Settings.
+            PauseMenu.SettingsRequested += OpenSettings;
+        }
+        private void OpenSettings()
+        {
+            SettingsRequested?.Invoke();
         }
 
         [RelayCommand]
@@ -66,6 +76,7 @@ namespace PokeMatch.WPF.ViewModels
             _isDisposed = true;
             PauseMenu.ResumeRequested -= Resume;
             PauseMenu.MainMenuRequested -= ReturnToMainMenu;
+            PauseMenu.SettingsRequested -= OpenSettings;
         }
     }
 }

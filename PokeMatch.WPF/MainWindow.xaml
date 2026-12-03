@@ -3,6 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:PokeMatch.WPF.ViewModels"
         Title="PokeMatch" Height="720" Width="1280"
+        MinWidth="1000"
+        MinHeight="600"
         UseLayoutRounding="True"
         TextOptions.TextFormattingMode="Display"
         WindowStartupLocation="CenterScreen">
@@ -10,5 +12,22 @@
         <vm:MainViewModel/>
     </Window.DataContext>
 
-    <ContentControl Content="{Binding CurrentView}" />
+    <Window.Resources>
+        <BooleanToVisibilityConverter
+            x:Key="BooleanToVisibilityConverter"/>
+    </Window.Resources>
+
+    <Grid>
+
+        <!-- Nội dung màn hình hiện tại -->
+        <ContentControl Content="{Binding CurrentView}"/>
+
+        <!-- Settings Popup Overlay -->
+        <ContentControl
+            Content="{Binding SettingsMenu}"
+            Visibility="{Binding IsSettingsOpen,
+                Converter={StaticResource BooleanToVisibilityConverter}}"
+            Panel.ZIndex="100"/>
+
+    </Grid>
 </Window>
