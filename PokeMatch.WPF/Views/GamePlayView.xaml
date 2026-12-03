@@ -13,6 +13,7 @@
     <UserControl.Resources>
         <converters:PercentageConverter x:Key="PercentageConverter"/>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
+        <converters:HeartBrushConverter x:Key="HeartBrushConverter"/>
 
         <SolidColorBrush x:Key="GameBackground" Color="#10182B"/>
         <SolidColorBrush x:Key="HudBackground" Color="#1B2942"/>
@@ -64,7 +65,13 @@
                                Text="{Binding DifficultyText, FallbackValue='DIFFICULTY: EASY'}"
                                Foreground="#A9BDD8"
                                FontSize="11"
-                               Margin="0,0,0,8"/>
+                               Margin="0,0,0,4"/>
+                    <TextBlock x:Name="LevelLbl"
+                               Style="{StaticResource EnglishPixelText}"
+                               Text="{Binding LevelText, FallbackValue='LEVEL 1/3'}"
+                               Foreground="#A9BDD8"
+                               FontSize="11"
+                               Margin="0,0,0,6"/>
                     <TextBlock x:Name="ScoreLabel"
                                Style="{StaticResource EnglishPixelText}"
                                Text="{Binding Score, StringFormat='SCORE: {0}', FallbackValue='SCORE: 0'}"
@@ -86,9 +93,12 @@
                     <StackPanel Orientation="Horizontal"
                                 HorizontalAlignment="Center"
                                 Margin="0,6,0,0">
-                        <TextBlock x:Name="Heart1" Text="♥" FontSize="18" Foreground="#FF595E" Margin="3,0"/>
-                        <TextBlock x:Name="Heart2" Text="♥" FontSize="18" Foreground="#FF595E" Margin="3,0"/>
-                        <TextBlock x:Name="Heart3" Text="♥" FontSize="18" Foreground="#FF595E" Margin="3,0"/>
+                        <TextBlock x:Name="Heart1" Text="♥" FontSize="18" Margin="3,0"
+                                   Foreground="{Binding Lives, Converter={StaticResource HeartBrushConverter}, ConverterParameter=1}"/>
+                        <TextBlock x:Name="Heart2" Text="♥" FontSize="18" Margin="3,0"
+                                   Foreground="{Binding Lives, Converter={StaticResource HeartBrushConverter}, ConverterParameter=2}"/>
+                        <TextBlock x:Name="Heart3" Text="♥" FontSize="18" Margin="3,0"
+                                   Foreground="{Binding Lives, Converter={StaticResource HeartBrushConverter}, ConverterParameter=3}"/>
                     </StackPanel>
                 </StackPanel>
 
@@ -130,11 +140,19 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <controls:TileItemControl
+                                    x:Name="TileView"
                                     IsSelected="{Binding IsSelected}"
                                     AssetSource="{Binding AssetSource}"
                                     TileId="{Binding TileId}"
                                     IsExploding="{Binding IsExploding}"
-                                    Cursor="Hand"/>
+                                    Cursor="Hand"
+                                    MouseLeftButtonDown="TileItem_MouseLeftButtonDown"/>
+                                <DataTemplate.Triggers>
+                                    <!-- Ô đã ăn: ẩn nhưng vẫn giữ chỗ trong UniformGrid -->
+                                    <DataTrigger Binding="{Binding IsEmpty}" Value="True">
+                                        <Setter TargetName="TileView" Property="Visibility" Value="Hidden"/>
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
@@ -143,6 +161,23 @@
                 <!-- Lớp Canvas phủ đè vẽ tia sét nối cặp & hạt nổ pixel -->
                 <controls:ConnectorOverlayCanvas x:Name="ConnectorCanvas"
                                                  Panel.ZIndex="10"/>
+
+                <!-- Thông báo giữa bàn cờ: SHUFFLE! / YOU WIN! / GAME OVER -->
+                <Border x:Name="StatusBanner"
+                        Panel.ZIndex="20"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Padding="28,14"
+                        Background="#E610182B"
+                        BorderBrush="{StaticResource GameAccent}"
+                        BorderThickness="3"
+                        IsHitTestVisible="False"
+                        Visibility="{Binding IsStatusVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <TextBlock Style="{StaticResource EnglishPixelText}"
+                               Text="{Binding StatusMessage}"
+                               Foreground="{StaticResource GameAccent}"
+                               FontSize="26"/>
+                </Border>
             </Grid>
         </Grid>
 
