@@ -319,5 +319,109 @@ namespace PokeMatch.Tests
         {
             Assert.Throws<ArgumentNullException>(() => BoardGenerator.ShuffleRemaining(null!));
         }
+
+        // ---------- Luật dồn thẻ của level ----------
+
+        // Chạy lại lời giải đúng như người chơi thật: nối -> ăn -> dồn thẻ theo luật level.
+        private static void AssertSolutionClearsBoard(BoardModel board, IReadOnlyList<SolutionStep> solution, LevelRule rule)
+        {
+            var copy = board.Clone();
+            Assert.Equal(copy.RemainingCount / 2, solution.Count);
+
+            for (int i = 0; i < solution.Count; i++)
+            {
+                var a = copy[solution[i].First.Row, solution[i].First.Col];
+                var b = copy[solution[i].Second.Row, solution[i].Second.Col];
+
+                Assert.True(BoardModel.AreSameType(a, b), $"Bước {i}: hai ô khác loại hoặc trống");
+                Assert.NotNull(PathFinder.FindPath(copy, a, b));
+                Assert.True(copy.RemovePair(a, b));
+                GravityEngine.Apply(copy, rule);
+            }
+            Assert.True(copy.IsCleared);
+        }
+
+        [Theory]
+        [InlineData(LevelRule.Static, 4, 4, 8)]
+        [InlineData(LevelRule.GravityDown, 2, 2, 2)]
+        [InlineData(LevelRule.GravityDown, 4, 4, 8)]
+        [InlineData(LevelRule.GravityDown, 6, 8, 12)]
+        [InlineData(LevelRule.GravityDown, 8, 16, 36)]
+        [InlineData(LevelRule.GravityUp, 2, 2, 2)]
+        [InlineData(LevelRule.GravityUp, 4, 4, 8)]
+        [InlineData(LevelRule.GravityUp, 6, 8, 12)]
+        [InlineData(LevelRule.GravityUp, 8, 16, 36)]
+        [InlineData(LevelRule.GravityDown, 6, 8, 48)]  // mỗi loại đúng 1 cặp
+        [InlineData(LevelRule.GravityUp, 6, 8, 3)]     // rất ít loại
+        public void GenerateBoard_WithGravityRule_SolutionClearsTheBoardAfterEveryShift(
+            LevelRule rule, int rows, int cols, int types)
+        {
+            for (int seed = 0; seed < 25; seed++)
+            {
+                var generated = BoardGenerator.GenerateBoardWithSolution(rows, cols, types, new Random(seed), rule);
+
+                Assert.Equal(rows * cols, generated.Board.RemainingCount);
+                AssertSolutionClearsBoard(generated.Board, generated.Solution, rule);
+                Assert.True(BoardGenerator.IsValidSolution(generated.Board, generated.Solution, rule));
+            }
+        }
+
+        [Fact]
+        public void GenerateBoard_WithGravityRule_StillHasEvenCountPerId()
+        {
+            var board = BoardGenerator.GenerateBoard(6, 8, 12, new Random(3), LevelRule.GravityDown);
+
+            foreach (var group in board.GetAllTiles().GroupBy(t => t.Id))
+                Assert.True(group.Count() % 2 == 0);
+        }
+
+        [Fact]
+        public void IsValidSolution_StaticSolutionIsUsuallyInvalidUnderGravity()
+        {
+            // Lời giải tính cho luật tĩnh không đúng với luật dồn thẻ: phải truyền đúng luật khi kiểm tra.
+            int mismatches = 0;
+            for (int seed = 0; seed < 20; seed++)
+            {
+                var generated = BoardGenerator.GenerateBoardWithSolution(6, 8, 12, new Random(seed), LevelRule.Static);
+                if (!BoardGenerator.IsValidSolution(generated.Board, generated.Solution, LevelRule.GravityDown))
+                    mismatches++;
+                Assert.True(BoardGenerator.IsValidSolution(generated.Board, generated.Solution, LevelRule.Static));
+            }
+            Assert.True(mismatches > 0);
+        }
+
+        [Theory]
+        [InlineData(LevelRule.Static)]
+        [InlineData(LevelRule.GravityDown)]
+        [InlineData(LevelRule.GravityUp)]
+        public void ShuffleRemaining_WithRule_KeepsIdsAndEmptyCells_AndLeavesAtLeastOneMove(LevelRule rule)
+        {
+            for (int seed = 0; seed < 15; seed++)
+            {
+                var rng = new Random(seed);
+                var board = BoardGenerator.GenerateBoard(6, 8, 12, rng, rule);
+
+                // Chơi 10 nước theo luật level (ăn + dồn thẻ) rồi xáo.
+                for (int k = 0; k < 10; k++)
+                {
+                    var move = PathFinder.FindAvailableMove(board);
+                    if (move == null) break;
+                    board.RemovePair(move.First, move.Second);
+                    GravityEngine.Apply(board, rule);
+                }
+
+                var emptyBefore = board.GetAllTiles().Where(t => t.IsDeleted).Select(t => (t.Y, t.X)).ToHashSet();
+                var idsBefore = board.GetRemainingTiles().Select(t => t.Id).OrderBy(i => i).ToList();
+
+                var solution = BoardGenerator.ShuffleRemaining(board, rng, rule);
+
+                Assert.Equal(emptyBefore, board.GetAllTiles().Where(t => t.IsDeleted).Select(t => (t.Y, t.X)).ToHashSet());
+                Assert.Equal(idsBefore, board.GetRemainingTiles().Select(t => t.Id).OrderBy(i => i).ToList());
+                Assert.True(PathFinder.CheckAvailableMoves(board));
+
+                // Với level có dồn thẻ, lời giải vẫn dọn sạch được bàn nếu đi đúng thứ tự.
+                AssertSolutionClearsBoard(board, solution, rule);
+            }
+        }
     }
 }
