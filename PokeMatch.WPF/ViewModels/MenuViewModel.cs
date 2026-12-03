@@ -1,4 +1,3 @@
-
 using System;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -8,9 +7,18 @@ namespace PokeMatch.WPF.ViewModels
 {
     public partial class MenuViewModel : ObservableObject
     {
+        [ObservableProperty]
+        [NotifyCanExecuteChangedFor(nameof(ContinueCommand))]
+        private bool _canContinue;
+
         public event Action? NewGameRequested;
         public event Action? ContinueRequested;
         public event Action? SettingsRequested;
+
+        public MenuViewModel(bool canContinue = false)
+        {
+            _canContinue = canContinue;
+        }
 
         [RelayCommand]
         private void Settings()
@@ -24,7 +32,7 @@ namespace PokeMatch.WPF.ViewModels
             NewGameRequested?.Invoke();
         }
 
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanContinue))]
         private void Continue()
         {
             ContinueRequested?.Invoke();

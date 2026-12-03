@@ -31,6 +31,7 @@ namespace PokeMatch.WPF.ViewModels
         private readonly IGameClock _clock;
         private readonly IDelayScheduler _scheduler;
         private readonly Random _random;
+        private readonly IGameSaveService? _saveService;
         private readonly List<IDisposable> _pending = new();
 
         private IDisposable? _statusTimer;
@@ -138,12 +139,15 @@ namespace PokeMatch.WPF.ViewModels
             GamePlayOptions? options = null,
             IGameClock? clock = null,
             IDelayScheduler? scheduler = null,
-            Random? random = null)
+            Random? random = null,
+            IGameSaveService? saveService = null,
+            GameSaveData? initialSave = null)
         {
             _options = options ?? new GamePlayOptions();
             _clock = clock ?? new DispatcherGameClock();
             _scheduler = scheduler ?? new DispatcherDelayScheduler();
             _random = random ?? Random.Shared;
+            _saveService = saveService;
 
             PauseMenu = new PauseMenuViewModel();
 
@@ -157,7 +161,15 @@ namespace PokeMatch.WPF.ViewModels
             PauseMenu.SettingsRequested += OpenSettings;
 
             _clock.Tick += OnClockTick;
-            StartNewGame();
+
+            if (initialSave != null && initialSave.IsResumable(out var savedBoard) && savedBoard != null)
+            {
+                RestoreFromSave(initialSave, savedBoard);
+            }
+            else
+            {
+                StartNewGame();
+            }
         }
 
         // ---------- Bắt đầu / tải ván ----------
@@ -166,6 +178,7 @@ namespace PokeMatch.WPF.ViewModels
         private void Restart()
         {
             if (_isDisposed) return;
+            _saveService?.DeleteSave();
             StartNewGame();
         }
 
@@ -183,8 +196,36 @@ namespace PokeMatch.WPF.ViewModels
             StartLevel(1);
         }
 
+        /// <summary>Khôi phục đầy đủ trạng thái ván chơi từ file save JSON (Continue).</summary>
+        private void RestoreFromSave(GameSaveData save, BoardModel board)
+        {
+            CancelPending();
+            HideStatus();
+
+            Level = Math.Clamp(save.Level, 1, _options.MaxLevel);
+            _rule = LevelRules.ForLevel(Level);
+            Score = save.Score;
+            _levelStartScore = Math.Clamp(save.LevelStartScore, 0, save.Score);
+            Lives = save.Lives;
+            RemainingSeconds = save.RemainingSeconds;
+            DifficultyText = $"DIFFICULTY: {save.Difficulty}";
+            State = GameState.Playing;
+            IsPaused = false;
+            _isTransitioning = false;
+
+            LoadBoardCore(board);
+
+            if (!_clock.IsRunning && !_isDisposed) _clock.Start();
+            LevelStarted?.Invoke(Level);
+
+            if (!Board.IsCleared && !PathFinder.CheckAvailableMoves(Board))
+            {
+                HandleStalemate();
+            }
+        }
+
         /// <summary>Bắt đầu một level: bàn mới giải được theo luật dồn thẻ của level, đồng hồ đếm lại từ đầu.</summary>
-        private void StartLevel(int level)
+        private void StartLevel(int level, bool persistSave = false)
         {
             CancelPending();
             HideStatus();
@@ -199,6 +240,7 @@ namespace PokeMatch.WPF.ViewModels
                 _options.Rows, _options.Columns, PickSpriteIds(), _random, _rule));
 
             if (!_clock.IsRunning && !_isDisposed) _clock.Start();
+            if (persistSave) SaveProgress();
             LevelStarted?.Invoke(level);
         }
 
@@ -353,6 +395,11 @@ namespace PokeMatch.WPF.ViewModels
             {
                 HandleStalemate();
             }
+
+            if (State == GameState.Playing)
+            {
+                SaveProgress();
+            }
         }
 
         // ---------- Qua level ----------
@@ -376,7 +423,7 @@ namespace PokeMatch.WPF.ViewModels
             Schedule(_options.LevelTransitionDelay, () =>
             {
                 if (_isDisposed || State != GameState.Playing) return;
-                StartLevel(nextLevel);
+                StartLevel(nextLevel, persistSave: true);
             });
         }
 
@@ -425,7 +472,7 @@ namespace PokeMatch.WPF.ViewModels
             if (LoseLife()) return;
 
             Score = _levelStartScore;
-            StartLevel(Level);
+            StartLevel(Level, persistSave: true);
             ShowStatus("TIME UP!", _options.StatusDuration);
         }
 
@@ -446,6 +493,7 @@ namespace PokeMatch.WPF.ViewModels
             State = won ? GameState.Won : GameState.GameOver;
             _isTransitioning = false;
             _clock.Stop();
+            _saveService?.DeleteSave();
             ShowStatus(won ? "YOU WIN!" : "GAME OVER", duration: null);
             GameFinished?.Invoke(won);
         }
@@ -504,6 +552,7 @@ namespace PokeMatch.WPF.ViewModels
         private void Pause()
         {
             IsPaused = true;
+            SaveProgress();
         }
 
         [RelayCommand]
@@ -516,6 +565,10 @@ namespace PokeMatch.WPF.ViewModels
         public void TogglePause()
         {
             IsPaused = !IsPaused;
+            if (IsPaused)
+            {
+                SaveProgress();
+            }
         }
 
         [RelayCommand]
@@ -526,7 +579,28 @@ namespace PokeMatch.WPF.ViewModels
 
         private void ReturnToMainMenu()
         {
+            SaveProgress();
             MainMenuRequested?.Invoke();
+        }
+
+        private void SaveProgress()
+        {
+            if (_saveService == null ||
+                _isDisposed ||
+                State != GameState.Playing ||
+                Board == null ||
+                Board.IsCleared ||
+                RemainingSeconds <= 0 ||
+                Lives <= 0)
+            {
+                return;
+            }
+
+            string difficulty = DifficultyText.StartsWith("DIFFICULTY:", StringComparison.OrdinalIgnoreCase)
+                ? DifficultyText["DIFFICULTY:".Length..].Trim()
+                : DifficultyText;
+
+            _saveService.Save(Board, Score, RemainingSeconds, Lives, difficulty, Level, _levelStartScore);
         }
 
         private void OpenSettings()

@@ -1,7 +1,10 @@
-﻿using System.Windows;
+﻿using System.Collections.Generic;
+using System.ComponentModel;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using PokeMatch.WPF.Core;
 using PokeMatch.WPF.Services;
 using PokeMatch.WPF.ViewModels;
 using PokeMatch.WPF.Views.controls;
@@ -24,6 +27,7 @@ namespace PokeMatch.WPF.Views
 
         private Window? _hostWindow;
         private GamePlayViewModel? _viewModel;
+        private SettingsMenuViewModel? _settingsViewModel;
         private AudioService? _audio;
 
         public GamePlayView()
@@ -37,15 +41,17 @@ namespace PokeMatch.WPF.Views
 
         private void GamePlayView_Loaded(object sender, RoutedEventArgs e)
         {
-            _audio ??= new AudioService();
+            InitializeAudio();
             AttachViewModel(DataContext as GamePlayViewModel);
 
             AttachWindowKeyHandler();
+            AttachSettingsVolumeSync();
             Focus();
         }
 
         private void GamePlayView_Unloaded(object sender, RoutedEventArgs e)
         {
+            DetachSettingsVolumeSync();
             DetachViewModel();
             ConnectorCanvas.ClearEffects();
 
@@ -53,6 +59,18 @@ namespace PokeMatch.WPF.Views
             _audio = null;
 
             DetachWindowKeyHandler();
+        }
+
+        private void InitializeAudio()
+        {
+            _audio ??= new AudioService();
+            _audio.PreloadSfx(GameSfx.Match, GameSfx.Match);
+            _audio.PreloadSfx(GameSfx.Fail, GameSfx.Fail);
+            _audio.PreloadSfx(GameSfx.Explosion, GameSfx.Explosion);
+            _audio.PreloadSfx(GameSfx.Shuffle, GameSfx.Shuffle);
+            _audio.PreloadSfx(GameSfx.LevelClear, GameSfx.LevelClear);
+            _audio.PreloadSfx(GameSfx.Win, GameSfx.Win);
+            _audio.PreloadSfx(GameSfx.Lose, GameSfx.Lose);
         }
 
         private void GamePlayView_DataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
@@ -158,10 +176,16 @@ namespace PokeMatch.WPF.Views
 
         private void OnLevelCleared(int level) => _audio?.PlaySfx(GameSfx.LevelClear);
 
-        // Level 2/3: các thẻ vừa được dồn. Dữ liệu và UI đã ở vị trí mới, thẻ chỉ "nhảy" tới chỗ mới.
-        // TODO (Thành viên 4): chạy hiệu ứng rơi/trượt từ move.From về move.To, xem docs/Huong_dan_Thanh_vien_4.md mục 5.
-        private void OnTilesShifted(System.Collections.Generic.IReadOnlyList<PokeMatch.WPF.Core.TileMove> moves)
+        // Level 2/3: các thẻ vừa được dồn. Dữ liệu và UI đã ở vị trí mới; trượt từ chỗ cũ về chỗ mới.
+        private void OnTilesShifted(IReadOnlyList<TileMove> moves)
         {
+            if (_viewModel == null || !TryGetBoardMetrics(out _, out double cellHeight, out _)) return;
+
+            foreach (var move in moves)
+            {
+                var tile = _viewModel.GetTile(move.To.Row, move.To.Col);
+                FindTileControl(tile)?.PlayFallAnimation((move.From.Row - move.To.Row) * cellHeight);
+            }
         }
 
         private void OnLifeLost() => _audio?.PlaySfx(GameSfx.Fail);
@@ -208,6 +232,38 @@ namespace PokeMatch.WPF.Views
             return null;
         }
 
+        private void AttachSettingsVolumeSync()
+        {
+            DetachSettingsVolumeSync();
+            if (_hostWindow?.DataContext is not MainViewModel mainViewModel) return;
+
+            _settingsViewModel = mainViewModel.SettingsMenu;
+            _settingsViewModel.PropertyChanged += SettingsViewModel_PropertyChanged;
+            ApplyAudioVolumes(_settingsViewModel);
+        }
+
+        private void DetachSettingsVolumeSync()
+        {
+            if (_settingsViewModel == null) return;
+            _settingsViewModel.PropertyChanged -= SettingsViewModel_PropertyChanged;
+            _settingsViewModel = null;
+        }
+
+        private void SettingsViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (_settingsViewModel == null) return;
+            if (e.PropertyName is nameof(SettingsMenuViewModel.MusicVolume) or nameof(SettingsMenuViewModel.SoundEffectsVolume))
+            {
+                ApplyAudioVolumes(_settingsViewModel);
+            }
+        }
+
+        private void ApplyAudioVolumes(SettingsMenuViewModel settings)
+        {
+            _audio?.SetMusicVolumePercent(settings.MusicVolume);
+            _audio?.SetSfxVolumePercent(settings.SoundEffectsVolume);
+        }
+
         // ---------- Phím tắt ----------
 
         private void AttachWindowKeyHandler()
@@ -234,6 +290,11 @@ namespace PokeMatch.WPF.Views
 
         private void HostWindow_PreviewKeyDown(object sender, KeyEventArgs e)
         {
+            if (_hostWindow?.DataContext is MainViewModel { IsSettingsOpen: true })
+            {
+                return;
+            }
+
             if (!e.Handled &&
                 e.Key == Key.Escape &&
                 DataContext is GamePlayViewModel viewModel &&

@@ -11,7 +11,7 @@ namespace PokeMatch.WPF.Services
         string SaveFilePath { get; }
         bool HasValidSave();
         bool Save(GameSaveData data);
-        bool Save(BoardModel board, int score, int remainingSeconds, int lives, string difficulty = "EASY");
+        bool Save(BoardModel board, int score, int remainingSeconds, int lives, string difficulty = "EASY", int level = 1, int levelStartScore = 0);
         GameSaveData? Load();
         bool TryLoad(out GameSaveData? data, out BoardModel? board);
         void DeleteSave();
@@ -84,9 +84,9 @@ namespace PokeMatch.WPF.Services
         }
 
         /// <summary>Tiện ích chụp trạng thái <see cref="BoardModel"/> hiện tại và lưu thành JSON.</summary>
-        public bool Save(BoardModel board, int score, int remainingSeconds, int lives, string difficulty = "EASY")
+        public bool Save(BoardModel board, int score, int remainingSeconds, int lives, string difficulty = "EASY", int level = 1, int levelStartScore = 0)
         {
-            var data = GameSaveData.FromBoard(board, score, remainingSeconds, lives, difficulty);
+            var data = GameSaveData.FromBoard(board, score, remainingSeconds, lives, difficulty, level, levelStartScore);
             return Save(data);
         }
 

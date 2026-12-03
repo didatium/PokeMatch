@@ -120,6 +120,20 @@ namespace PokeMatch.WPF.Views.controls
         }
 
         /// <summary>
+        /// Trượt thẻ từ độ lệch ban đầu <paramref name="fromOffsetY"/> (pixel) về vị trí hiện tại (Level 2/3).
+        /// </summary>
+        public void PlayFallAnimation(double fromOffsetY, int durationMs = 220)
+        {
+            if (TileTranslate == null || Math.Abs(fromOffsetY) < 0.5) return;
+
+            var anim = new DoubleAnimation(fromOffsetY, 0, TimeSpan.FromMilliseconds(durationMs))
+            {
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn }
+            };
+            TileTranslate.BeginAnimation(TranslateTransform.YProperty, anim);
+        }
+
+        /// <summary>
         /// Khôi phục trạng thái hiển thị ban đầu (dùng khi tái sử dụng ô lúc Restart hoặc Shuffle).
         /// </summary>
         public void ResetVisualState()
@@ -139,7 +153,9 @@ namespace PokeMatch.WPF.Views.controls
             if (TileTranslate != null)
             {
                 TileTranslate.BeginAnimation(TranslateTransform.XProperty, null);
+                TileTranslate.BeginAnimation(TranslateTransform.YProperty, null);
                 TileTranslate.X = 0.0;
+                TileTranslate.Y = 0.0;
             }
         }
 

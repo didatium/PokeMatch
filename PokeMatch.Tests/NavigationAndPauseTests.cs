@@ -1,10 +1,30 @@
+using System;
+using System.IO;
+using PokeMatch.WPF.Services;
 using PokeMatch.WPF.ViewModels;
 using Xunit;
 
 namespace PokeMatch.Tests
 {
-    public class NavigationAndPauseTests
+    public sealed class NavigationAndPauseTests : IDisposable
     {
+        private readonly string _tempDir;
+        private readonly GameSaveService _saveService;
+
+        public NavigationAndPauseTests()
+        {
+            _tempDir = Path.Combine(Path.GetTempPath(), $"PokeMatchNavTests_{Guid.NewGuid():N}");
+            _saveService = new GameSaveService(Path.Combine(_tempDir, "savegame.json"));
+        }
+
+        public void Dispose()
+        {
+            if (Directory.Exists(_tempDir))
+            {
+                Directory.Delete(_tempDir, recursive: true);
+            }
+        }
+
         [Fact]
         public void GamePlayViewModel_BackCommand_RaisesMainMenuRequested()
         {
@@ -53,7 +73,7 @@ namespace PokeMatch.Tests
         [Fact]
         public void MainViewModel_Navigation_DetachesOldViewModelEvents()
         {
-            var mainVm = new MainViewModel();
+            var mainVm = new MainViewModel(_saveService);
             var firstMenu = Assert.IsType<MenuViewModel>(mainVm.CurrentView);
 
             firstMenu.NewGameCommand.Execute(null);
@@ -76,4 +96,3 @@ namespace PokeMatch.Tests
         }
     }
 }
-

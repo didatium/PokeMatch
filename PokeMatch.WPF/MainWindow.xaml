@@ -29,5 +29,11 @@
                 Converter={StaticResource BooleanToVisibilityConverter}}"
             Panel.ZIndex="100"/>
 
+        <!-- Lớp phủ điều chỉnh độ sáng toàn cửa sổ (không chặn chuột) -->
+        <Rectangle Fill="Black"
+                   Opacity="{Binding SettingsMenu.BrightnessOverlayOpacity}"
+                   IsHitTestVisible="False"
+                   Panel.ZIndex="999"/>
+
     </Grid>
 </Window>
