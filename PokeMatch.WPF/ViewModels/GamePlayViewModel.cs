@@ -82,6 +82,17 @@ namespace PokeMatch.WPF.ViewModels
         [ObservableProperty]
         private string _difficultyText = "DIFFICULTY: EASY";
 
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HintButtonText))]
+        private int _remainingHints = 3;
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(ShuffleButtonText))]
+        private int _remainingShuffles = 3;
+
+        [ObservableProperty]
+        private bool _isAutoClearVisible = false;
+
         /// <summary>Dữ liệu bàn cờ hiện tại.</summary>
         public BoardModel Board { get; private set; } = null!;
 
@@ -93,6 +104,12 @@ namespace PokeMatch.WPF.ViewModels
 
         /// <summary>Nhãn level trên HUD, ví dụ "LEVEL 2/3".</summary>
         public string LevelText => $"LEVEL {Level}/{_options.MaxLevel}";
+
+        /// <summary>Nút Hint hiển thị số lượt còn lại.</summary>
+        public string HintButtonText => $"HINT({RemainingHints})";
+
+        /// <summary>Nút Shuffle hiển thị số lượt còn lại.</summary>
+        public string ShuffleButtonText => $"SHUFFLE({RemainingShuffles})";
 
         /// <summary>Luật dồn thẻ của level hiện tại.</summary>
         public LevelRule CurrentRule => _rule;
@@ -575,6 +592,32 @@ namespace PokeMatch.WPF.ViewModels
         private void Back()
         {
             ReturnToMainMenu();
+        }
+
+        [RelayCommand]
+        private void Hint()
+        {
+            // Teammate 3 will implement:
+            // - Call GetHint() to get a valid pair
+            // - Decrement RemainingHints
+            // - Trigger hint animation event
+        }
+
+        [RelayCommand]
+        private void Shuffle()
+        {
+            // Teammate 3 will implement:
+            // - Call ManualShuffle() or similar
+            // - Decrement RemainingShuffles
+            // - Trigger shuffle animation event
+        }
+
+        [RelayCommand]
+        private void AutoClear()
+        {
+            // Teammate 3 will implement:
+            // - Auto-match all remaining pairs
+            // - Or clear board to pass level
         }
 
         private void ReturnToMainMenu()
