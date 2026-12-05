@@ -102,7 +102,7 @@
         </Border>
 
         <!-- ====================================== -->
-        <!-- GAME BOARD SECTION (Giới hạn 70%)      -->
+        <!-- GAME BOARD SECTION (Giới hạn 80%)      -->
         <!-- ====================================== -->
         <Grid x:Name="BoardContainer"
               Grid.Row="1"
@@ -110,8 +110,8 @@
             <Grid x:Name="BoardHost"
                   HorizontalAlignment="Center"
                   VerticalAlignment="Center"
-                  MaxWidth="{Binding ActualWidth, ElementName=BoardContainer, Converter={StaticResource PercentageConverter}, ConverterParameter=0.8}"
-                  MaxHeight="{Binding ActualHeight, ElementName=BoardContainer, Converter={StaticResource PercentageConverter}, ConverterParameter=0.8}">
+                  Width="{Binding ActualWidth, ElementName=BoardContainer, Converter={StaticResource PercentageConverter}, ConverterParameter=0.8}"
+                  Height="{Binding ActualHeight, ElementName=BoardContainer, Converter={StaticResource PercentageConverter}, ConverterParameter=0.8}">
 
                 <Border Background="#162238"
                         BorderBrush="{StaticResource HudBorder}"
