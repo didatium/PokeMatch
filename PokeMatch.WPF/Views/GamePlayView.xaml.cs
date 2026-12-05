@@ -303,6 +303,15 @@ namespace PokeMatch.WPF.Views
                 viewModel.TogglePauseCommand.Execute(null);
                 e.Handled = true;
             }
+
+            // Toggle Auto Clear button visibility with D key
+            if (!e.Handled &&
+                e.Key == Key.D &&
+                DataContext is GamePlayViewModel viewModel2)
+            {
+                viewModel2.IsAutoClearVisible = !viewModel2.IsAutoClearVisible;
+                e.Handled = true;
+            }
         }
     }
 }

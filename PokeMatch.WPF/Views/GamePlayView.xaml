@@ -13,7 +13,6 @@
     <UserControl.Resources>
         <converters:PercentageConverter x:Key="PercentageConverter"/>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
-        <converters:HeartBrushConverter x:Key="HeartBrushConverter"/>
 
         <SolidColorBrush x:Key="GameBackground" Color="#10182B"/>
         <SolidColorBrush x:Key="HudBackground" Color="#1B2942"/>
@@ -89,32 +88,21 @@
                                Foreground="{StaticResource GameText}"
                                FontSize="24"
                                HorizontalAlignment="Center"/>
-
-                    <StackPanel Orientation="Horizontal"
-                                HorizontalAlignment="Center"
-                                Margin="0,6,0,0">
-                        <TextBlock x:Name="Heart1" Text="♥" FontSize="18" Margin="3,0"
-                                   Foreground="{Binding Lives, Converter={StaticResource HeartBrushConverter}, ConverterParameter=1}"/>
-                        <TextBlock x:Name="Heart2" Text="♥" FontSize="18" Margin="3,0"
-                                   Foreground="{Binding Lives, Converter={StaticResource HeartBrushConverter}, ConverterParameter=2}"/>
-                        <TextBlock x:Name="Heart3" Text="♥" FontSize="18" Margin="3,0"
-                                   Foreground="{Binding Lives, Converter={StaticResource HeartBrushConverter}, ConverterParameter=3}"/>
-                    </StackPanel>
                 </StackPanel>
 
-                <!-- Right: Back Button -->
+                <!-- Right: Pause Button -->
                 <Button Grid.Column="2"
-                        Content="BACK"
+                        Content="PAUSE"
                         Style="{StaticResource GameActionButton}"
                         Width="124"
                         HorizontalAlignment="Right"
                         VerticalAlignment="Center"
-                        Command="{Binding BackCommand}"/>
+                        Command="{Binding PauseCommand}"/>
             </Grid>
         </Border>
 
         <!-- ====================================== -->
-        <!-- GAME BOARD SECTION (Giới hạn 70%)      -->
+        <!-- GAME BOARD SECTION (Giới hạn 80%)      -->
         <!-- ====================================== -->
         <Grid x:Name="BoardContainer"
               Grid.Row="1"
@@ -122,8 +110,8 @@
             <Grid x:Name="BoardHost"
                   HorizontalAlignment="Center"
                   VerticalAlignment="Center"
-                  MaxWidth="{Binding ActualWidth, ElementName=BoardContainer, Converter={StaticResource PercentageConverter}, ConverterParameter=0.7}"
-                  MaxHeight="{Binding ActualHeight, ElementName=BoardContainer, Converter={StaticResource PercentageConverter}, ConverterParameter=0.7}">
+                  Width="{Binding ActualWidth, ElementName=BoardContainer, Converter={StaticResource PercentageConverter}, ConverterParameter=0.8}"
+                  Height="{Binding ActualHeight, ElementName=BoardContainer, Converter={StaticResource PercentageConverter}, ConverterParameter=0.8}">
 
                 <Border Background="#162238"
                         BorderBrush="{StaticResource HudBorder}"
@@ -222,14 +210,37 @@
             <StackPanel Orientation="Horizontal"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center">
-                <Button x:Name="PauseBtn"
-                        Content="PAUSE"
+                <Button x:Name="HintBtn"
+                        Content="{Binding HintButtonText, FallbackValue='HINT(3)'}"
+                        Command="{Binding HintCommand}">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource GameActionButton}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding RemainingHints}" Value="0">
+                                    <Setter Property="IsEnabled" Value="False"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+                <Button x:Name="ShuffleBtn"
+                        Content="{Binding ShuffleButtonText, FallbackValue='SHUFFLE(3)'}"
+                        Command="{Binding ShuffleCommand}">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource GameActionButton}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding RemainingShuffles}" Value="0">
+                                    <Setter Property="IsEnabled" Value="False"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+                <Button x:Name="AutoClearBtn"
+                        Content="AUTO CLEAR"
                         Style="{StaticResource GameActionButton}"
-                        Command="{Binding PauseCommand}"/>
-                <Button x:Name="RestartBtn"
-                        Content="RESTART"
-                        Style="{StaticResource GameActionButton}"
-                        Command="{Binding RestartCommand}"/>
+                        Command="{Binding AutoClearCommand}"
+                        Visibility="{Binding IsAutoClearVisible, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}"/>
             </StackPanel>
         </Border>
 
