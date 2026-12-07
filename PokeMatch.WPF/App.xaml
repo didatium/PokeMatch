@@ -251,6 +251,11 @@
             <v:SettingsMenuView/>
         </DataTemplate>
 
+        <DataTemplate DataType="{x:Type vm:DifficultyMenuViewModel}">
+            <v:DifficultyMenuView/>
+        </DataTemplate>
+
+
     </Application.Resources>
 
 </Application>

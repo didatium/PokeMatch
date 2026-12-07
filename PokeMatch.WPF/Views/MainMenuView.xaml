@@ -185,7 +185,7 @@
 
                 <!-- FOOTER -->
 
-                <TextBlock Text="PRESS START TO PLAY"
+                <TextBlock Text="PRESS NEW GAME/CONTINUE TO PLAY"
                            Style="{StaticResource EnglishPixelText}"
                            FontSize="10"
                            Foreground="#8499B7"

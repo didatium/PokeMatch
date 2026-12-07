@@ -1,0 +1,91 @@
+﻿<UserControl x:Class="PokeMatch.WPF.Views.DifficultyMenuView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:models="clr-namespace:PokeMatch.WPF.Models"
+             MinWidth="800"
+             MinHeight="450">
+
+    <UserControl.Resources>
+        <SolidColorBrush x:Key="MenuBackground" Color="#10182B"/>
+        <SolidColorBrush x:Key="MenuPanel" Color="#1B2942"/>
+        <SolidColorBrush x:Key="MenuAccent" Color="#F6C85F"/>
+        <SolidColorBrush x:Key="MenuText" Color="#F4F0DE"/>
+    </UserControl.Resources>
+
+    <Grid Background="#50000000">
+        <Grid Margin="30">
+
+            <Border Width="520"
+        Height="500"
+        Padding="30"
+                    Background="{StaticResource MenuPanel}"
+                    BorderBrush="{StaticResource MenuAccent}"
+                    BorderThickness="4"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center">
+
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="65"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="65"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- HEADER -->
+                    <TextBlock Grid.Row="0"
+                               Text="SELECT DIFFICULTY"
+                               Style="{StaticResource EnglishPixelText}"
+                               FontSize="24"
+                               FontWeight="Bold"
+                               Foreground="{StaticResource MenuAccent}"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"/>
+
+                    <!-- DIFFICULTY OPTIONS -->
+                    <StackPanel Grid.Row="1"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center">
+
+                        <Button Content="EASY"
+                                Style="{StaticResource PixelMenuButton}"
+                                Margin="0,7"
+                                Command="{Binding SelectDifficultyCommand}"
+                                CommandParameter="{x:Static models:GameDifficulty.Easy}"/>
+
+                        <Button Content="NORMAL"
+                                Style="{StaticResource PixelMenuButton}"
+                                Margin="0,7"
+                                Command="{Binding SelectDifficultyCommand}"
+                                CommandParameter="{x:Static models:GameDifficulty.Medium}"/>
+
+                        <Button Content="HARD"
+                                Style="{StaticResource PixelMenuButton}"
+                                Margin="0,7"
+                                Command="{Binding SelectDifficultyCommand}"
+                                CommandParameter="{x:Static models:GameDifficulty.Hard}"/>
+
+                        <Button Content="ASIAN MODE"
+                                Style="{StaticResource PixelMenuButton}"
+                                Margin="0,7"
+                                Command="{Binding SelectDifficultyCommand}"
+                                CommandParameter="{x:Static models:GameDifficulty.AsianMode}"/>
+
+                    </StackPanel>
+
+                    <!-- BACK BUTTON -->
+                    <Button Grid.Row="2"
+                            Content="BACK"
+                            Style="{StaticResource PixelMenuButton}"
+                            Width="200"
+                            Height="45"
+                            Margin="0,5,0,0"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Command="{Binding BackCommand}"/>
+
+                </Grid>
+
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

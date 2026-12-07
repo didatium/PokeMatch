@@ -43,6 +43,37 @@ namespace PokeMatch.WPF.Models
 
         /// <summary>Thời gian nghỉ (hiện "LEVEL n CLEAR!") trước khi sang level kế tiếp.</summary>
         public TimeSpan LevelTransitionDelay { get; init; } = TimeSpan.FromMilliseconds(1500);
+
+
+        public static GamePlayOptions CreateForDifficulty(GameDifficulty difficulty)
+        {
+            return difficulty switch
+            {
+                GameDifficulty.Easy => new GamePlayOptions
+                {
+                    Rows = 6,
+                    Columns = 12,
+                    TimeLimitSeconds = 120
+                },
+
+                GameDifficulty.Medium => new GamePlayOptions
+                {
+                    Rows = 9,
+                    Columns = 16,
+                    TimeLimitSeconds = 180
+                },
+
+                GameDifficulty.Hard or GameDifficulty.AsianMode => new GamePlayOptions
+                {
+                    Rows = 15,
+                    Columns = 20,
+                    TimeLimitSeconds = 360
+                },
+
+                _ => throw new ArgumentOutOfRangeException(nameof(difficulty))
+            };
+        }
+
     }
 
     /// <summary>Danh sách Id sprite có trong Assets/Sprites (1.png đến 386.png, 64x64).</summary>
@@ -52,4 +83,6 @@ namespace PokeMatch.WPF.Models
 
         public static IReadOnlyList<int> AllIds { get; } = Enumerable.Range(1, SpriteCount).ToList();
     }
+
+
 }
