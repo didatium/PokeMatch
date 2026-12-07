@@ -134,6 +134,9 @@ namespace PokeMatch.WPF.ViewModels
         /// <summary>Bàn cờ vừa được xáo trộn vì bế tắc (đã hiện "SHUFFLE!").</summary>
         public event Action? BoardShuffled;
 
+        /// <summary>Gợi ý một cặp hợp lệ để View phát hiệu ứng nhấp nháy.</summary>
+        public event Action<TileViewModel, TileViewModel>? HintShown;
+
         /// <summary>Vừa mất một tim (hết giờ, hoặc bế tắc nếu bật <see cref="GamePlayOptions.StalemateCostsHeart"/>).</summary>
         public event Action? LifeLost;
 
@@ -597,28 +600,56 @@ namespace PokeMatch.WPF.ViewModels
         [RelayCommand]
         private void Hint()
         {
-            // Teammate 3 will implement:
-            // - Call GetHint() to get a valid pair
-            // - Decrement RemainingHints
-            // - Trigger hint animation event
+            if (!CanUseBoardAction() || RemainingHints <= 0 || Board.IsCleared) return;
+
+            var move = PathFinder.FindAvailableMove(Board);
+            if (move == null) return;
+
+            RemainingHints--;
+            HintShown?.Invoke(GetTile(move.First.Y, move.First.X), GetTile(move.Second.Y, move.Second.X));
         }
 
         [RelayCommand]
         private void Shuffle()
         {
-            // Teammate 3 will implement:
-            // - Call ManualShuffle() or similar
-            // - Decrement RemainingShuffles
-            // - Trigger shuffle animation event
+            if (!CanUseBoardAction() || RemainingShuffles <= 0 || Board.IsCleared) return;
+
+            _firstSelected?.SetSelected(false);
+            _firstSelected = null;
+            BoardGenerator.ShuffleRemaining(Board, _random, _rule);
+            foreach (var tile in Tiles) tile.Refresh();
+
+            RemainingShuffles--;
+            ShowStatus("SHUFFLE!", _options.StatusDuration);
+            BoardShuffled?.Invoke();
         }
 
         [RelayCommand]
         private void AutoClear()
         {
-            // Teammate 3 will implement:
-            // - Auto-match all remaining pairs
-            // - Or clear board to pass level
+            if (!CanUseBoardAction() || Board.IsCleared) return;
+
+            _firstSelected?.SetSelected(false);
+            _firstSelected = null;
+
+            // ShuffleRemaining returns a valid move sequence for the current gravity rule.
+            var solution = BoardGenerator.ShuffleRemaining(Board, _random, _rule);
+            foreach (var step in solution)
+            {
+                var first = Board[step.First.Row, step.First.Col];
+                var second = Board[step.Second.Row, step.Second.Col];
+                if (!Board.RemovePair(first, second)) return;
+
+                Score += _options.ScorePerMatch;
+                GravityEngine.Apply(Board, _rule);
+            }
+
+            foreach (var tile in Tiles) tile.Refresh();
+            CompleteLevel();
         }
+
+        private bool CanUseBoardAction() =>
+            !_isDisposed && State == GameState.Playing && !IsPaused && !_isResolving && !_isTransitioning;
 
         private void ReturnToMainMenu()
         {
