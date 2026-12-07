@@ -65,7 +65,12 @@ namespace PokeMatch.WPF.ViewModels
             _audioService = new AudioService();
 
             // Giữ một instance SettingsMenuViewModel để không bị reset âm lượng/độ sáng khi đóng mở lại
-            _settingsMenu = new SettingsMenuViewModel(_audioService);
+            var settingsService = new SettingsService();
+
+            _settingsMenu = new SettingsMenuViewModel(
+                _audioService,
+                settingsService
+            );
             _settingsMenu.BackRequested += CloseSettings;
             _difficultyMenu = new DifficultyMenuViewModel();
             _difficultyMenu.DifficultyConfirmed += StartGameWithDifficulty;
