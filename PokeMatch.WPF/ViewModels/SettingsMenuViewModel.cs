@@ -1,25 +1,87 @@
-﻿using System;
+﻿
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using PokeMatch.WPF.Models;
+using PokeMatch.WPF.Services;
+using System;
 
 namespace PokeMatch.WPF.ViewModels
 {
     public partial class SettingsMenuViewModel : ObservableObject
     {
+        private readonly AudioService _audioService;
+        private readonly SettingsService _settingsService;
+
+        public SettingsMenuViewModel(
+            AudioService audioService,
+            SettingsService settingsService)
+        {
+            _audioService = audioService;
+            _settingsService = settingsService;
+
+            // Load saved settings
+            SettingsData settings = _settingsService.Load();
+
+            // Restore saved values
+            _musicVolume = Math.Clamp(settings.MusicVolume, 0, 100);
+            _soundEffectsVolume = Math.Clamp(
+                settings.SoundEffectsVolume, 0, 100);
+            _brightness = Math.Clamp(settings.Brightness, 30, 100);
+
+            // Apply saved audio settings
+            _audioService.SetMusicVolumePercent(_musicVolume);
+            _audioService.SetSfxVolumePercent(_soundEffectsVolume);
+
+            // Create settings.json with default values on first launch
+            SaveSettings();
+        }
+
         [ObservableProperty]
         private double _musicVolume = 70;
 
+        partial void OnMusicVolumeChanged(double value)
+        {
+            _audioService.SetMusicVolumePercent(value);
+            SaveSettings();
+        }
+
         [ObservableProperty]
         private double _soundEffectsVolume = 70;
+
+        partial void OnSoundEffectsVolumeChanged(double value)
+        {
+            _audioService.SetSfxVolumePercent(value);
+            SaveSettings();
+        }
+
+        public void PreviewSoundEffect()
+        {
+            _audioService.PlaySfx("SFX/match.wav");
+        }
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(BrightnessOverlayOpacity))]
         private double _brightness = 100;
 
-        /// <summary>Độ mờ lớp phủ đen (0.0 ở 100% sáng, tối đa 0.7 ở 30% sáng).</summary>
-        public double BrightnessOverlayOpacity => (100.0 - Math.Clamp(Brightness, 30.0, 100.0)) / 100.0;
+        public double BrightnessOverlayOpacity =>
+            (100.0 - Math.Clamp(Brightness, 30.0, 100.0)) / 100.0;
 
-        // Yêu cầu quay lại màn hình trước đó.
+        partial void OnBrightnessChanged(double value)
+        {
+            SaveSettings();
+        }
+
+        // Save all settings to JSON
+        private void SaveSettings()
+        {
+            _settingsService.Save(new SettingsData
+            {
+                MusicVolume = MusicVolume,
+                SoundEffectsVolume = SoundEffectsVolume,
+                Brightness = Brightness
+            });
+        }
+
         public event Action? BackRequested;
 
         [RelayCommand]

@@ -8,6 +8,7 @@ namespace PokeMatch.WPF.ViewModels
     public partial class MainViewModel : ObservableObject
     {
         private readonly IGameSaveService _saveService;
+        private readonly AudioService _audioService;
 
         [ObservableProperty]
         private ObservableObject _currentView = null!;
@@ -28,18 +29,52 @@ namespace PokeMatch.WPF.ViewModels
             set => SetProperty(ref _isSettingsOpen, value);
         }
 
+        private DifficultyMenuViewModel _difficultyMenu;
+
+        public DifficultyMenuViewModel DifficultyMenu
+        {
+            get => _difficultyMenu;
+            private set => SetProperty(ref _difficultyMenu, value);
+        }
+
+        private bool _isDifficultyMenuOpen;
+
+        public bool IsDifficultyMenuOpen
+        {
+            get => _isDifficultyMenuOpen;
+            set => SetProperty(ref _isDifficultyMenuOpen, value);
+        }
+
         public MainViewModel() : this(null)
         {
+        }
+
+        private void OpenDifficultyMenu()
+        {
+            IsDifficultyMenuOpen = true;
+        }
+
+        private void CloseDifficultyMenu()
+        {
+            IsDifficultyMenuOpen = false;
         }
 
         public MainViewModel(IGameSaveService? saveService)
         {
             _saveService = saveService ?? new GameSaveService();
+            _audioService = new AudioService();
 
             // Giữ một instance SettingsMenuViewModel để không bị reset âm lượng/độ sáng khi đóng mở lại
-            _settingsMenu = new SettingsMenuViewModel();
-            _settingsMenu.BackRequested += CloseSettings;
+            var settingsService = new SettingsService();
 
+            _settingsMenu = new SettingsMenuViewModel(
+                _audioService,
+                settingsService
+            );
+            _settingsMenu.BackRequested += CloseSettings;
+            _difficultyMenu = new DifficultyMenuViewModel();
+            _difficultyMenu.DifficultyConfirmed += StartGameWithDifficulty;
+            _difficultyMenu.BackRequested += CloseDifficultyMenu;
             ShowMainMenu();
         }
 
@@ -47,30 +82,50 @@ namespace PokeMatch.WPF.ViewModels
         private void ShowMainMenu()
         {
             CloseSettings();
+            CloseDifficultyMenu();
+
             DetachCurrentView(disposeGamePlay: true);
 
             var menuViewModel = new MenuViewModel(_saveService.HasValidSave());
 
-            menuViewModel.NewGameRequested += OpenGamePlay;
+            menuViewModel.NewGameRequested += OpenDifficultyMenu;
             menuViewModel.ContinueRequested += ContinueGamePlay;
             menuViewModel.SettingsRequested += OpenSettings;
 
             CurrentView = menuViewModel;
         }
 
-        // Mở Gameplay mới.
-        private void OpenGamePlay()
+        // Bắt đầu game theo độ khó được chọn.
+        private void StartGameWithDifficulty(GameDifficulty difficulty)
         {
+            CloseDifficultyMenu();
+
             DetachCurrentView(disposeGamePlay: true);
             _saveService.DeleteSave();
 
-            var gamePlayViewModel = new GamePlayViewModel(saveService: _saveService);
+            var options = GamePlayOptions.CreateForDifficulty(difficulty);
+
+            var gamePlayViewModel = new GamePlayViewModel(
+                options: options,
+                saveService: _saveService
+            );
+
+            string difficultyName = difficulty switch
+            {
+                GameDifficulty.AsianMode => "ASIAN MODE",
+                _ => difficulty.ToString().ToUpper()
+            };
+
+            gamePlayViewModel.DifficultyText = $"DIFFICULTY: {difficultyName}";
+
             AttachGamePlayViewModel(gamePlayViewModel);
         }
 
         // Khôi phục ván chơi từ file save JSON.
         private void ContinueGamePlay()
         {
+            CloseSettings();
+            CloseDifficultyMenu();
             if (!_saveService.TryLoad(out var saveData, out var restoredBoard) ||
                 saveData == null ||
                 restoredBoard == null)
@@ -125,7 +180,7 @@ namespace PokeMatch.WPF.ViewModels
         {
             if (CurrentView is MenuViewModel menuViewModel)
             {
-                menuViewModel.NewGameRequested -= OpenGamePlay;
+                menuViewModel.NewGameRequested -= OpenDifficultyMenu;
                 menuViewModel.ContinueRequested -= ContinueGamePlay;
                 menuViewModel.SettingsRequested -= OpenSettings;
             }

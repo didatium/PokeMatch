@@ -16,24 +16,29 @@
         <BooleanToVisibilityConverter
             x:Key="BooleanToVisibilityConverter"/>
     </Window.Resources>
+    <Grid >
 
-    <Grid>
+                <!-- Nội dung màn hình hiện tại -->
+                <ContentControl Content="{Binding CurrentView}"/>
 
-        <!-- Nội dung màn hình hiện tại -->
-        <ContentControl Content="{Binding CurrentView}"/>
+                <!-- Settings Popup Overlay -->
+                <ContentControl
+                    Content="{Binding SettingsMenu}"
+                    Visibility="{Binding IsSettingsOpen,
+                        Converter={StaticResource BooleanToVisibilityConverter}}"
+                    Panel.ZIndex="100"/>
 
-        <!-- Settings Popup Overlay -->
-        <ContentControl
-            Content="{Binding SettingsMenu}"
-            Visibility="{Binding IsSettingsOpen,
-                Converter={StaticResource BooleanToVisibilityConverter}}"
-            Panel.ZIndex="100"/>
+                <!-- Difficulty Popup Overlay -->
+                <ContentControl
+                    Content="{Binding DifficultyMenu}"
+                    Visibility="{Binding IsDifficultyMenuOpen,
+                        Converter={StaticResource BooleanToVisibilityConverter}}"
+                    Panel.ZIndex="101"/>
 
-        <!-- Lớp phủ điều chỉnh độ sáng toàn cửa sổ (không chặn chuột) -->
+                <!-- Lớp phủ điều chỉnh độ sáng toàn cửa sổ (không chặn chuột) -->
         <Rectangle Fill="Black"
-                   Opacity="{Binding SettingsMenu.BrightnessOverlayOpacity}"
-                   IsHitTestVisible="False"
-                   Panel.ZIndex="999"/>
-
+                           Opacity="{Binding SettingsMenu.BrightnessOverlayOpacity}"
+                           IsHitTestVisible="False"
+                           Panel.ZIndex="999"/>
     </Grid>
 </Window>
