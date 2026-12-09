@@ -133,6 +133,20 @@ namespace PokeMatch.WPF.Views.controls
             TileTranslate.BeginAnimation(TranslateTransform.YProperty, anim);
         }
 
+        public void PlayShuffleFadeOut(int durationMs = 200)
+        {
+            if (TileBorder == null) return;
+            TileBorder.BeginAnimation(OpacityProperty, new DoubleAnimation(1.0, 0.0, TimeSpan.FromMilliseconds(durationMs)));
+        }
+
+        public void PlayShuffleFadeIn(int durationMs = 200)
+        {
+            if (TileBorder == null) return;
+            TileBorder.BeginAnimation(OpacityProperty, null);
+            TileBorder.Opacity = 0;
+            TileBorder.BeginAnimation(OpacityProperty, new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(durationMs)));
+        }
+
         /// <summary>
         /// Khôi phục trạng thái hiển thị ban đầu (dùng khi tái sử dụng ô lúc Restart hoặc Shuffle).
         /// </summary>

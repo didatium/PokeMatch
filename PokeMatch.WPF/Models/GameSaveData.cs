@@ -28,6 +28,10 @@ namespace PokeMatch.WPF.Models
 
         public int Lives { get; set; }
 
+        public int RemainingHints { get; set; } = 3;
+
+        public int RemainingShuffles { get; set; } = 3;
+
         /// <summary>
         /// Ma trận Id các ô theo [row][col]. Giá trị 0 là ô trống/đã ăn.
         /// Dùng mảng răng cưa (jagged array) để System.Text.Json tuần tự hóa trực tiếp.
@@ -46,7 +50,9 @@ namespace PokeMatch.WPF.Models
             int lives,
             string difficulty = "EASY",
             int level = 1,
-            int levelStartScore = 0)
+            int levelStartScore = 0,
+            int remainingHints = 3,
+            int remainingShuffles = 3)
         {
             ArgumentNullException.ThrowIfNull(board);
             if (score < 0) throw new ArgumentOutOfRangeException(nameof(score), "Score phải >= 0.");
@@ -54,6 +60,8 @@ namespace PokeMatch.WPF.Models
             if (lives < 0) throw new ArgumentOutOfRangeException(nameof(lives), "Lives phải >= 0.");
             if (level < 1) throw new ArgumentOutOfRangeException(nameof(level), "Level phải >= 1.");
             if (levelStartScore < 0) throw new ArgumentOutOfRangeException(nameof(levelStartScore), "LevelStartScore phải >= 0.");
+            if (remainingHints < 0) throw new ArgumentOutOfRangeException(nameof(remainingHints), "RemainingHints phải >= 0.");
+            if (remainingShuffles < 0) throw new ArgumentOutOfRangeException(nameof(remainingShuffles), "RemainingShuffles phải >= 0.");
 
             var matrix = board.ToMatrix();
             var jagged = new int[board.Rows][];
@@ -78,6 +86,8 @@ namespace PokeMatch.WPF.Models
                 LevelStartScore = Math.Min(levelStartScore, score),
                 RemainingSeconds = remainingSeconds,
                 Lives = lives,
+                RemainingHints = remainingHints,
+                RemainingShuffles = remainingShuffles,
                 BoardMatrix = jagged,
                 SavedAtUtc = DateTime.UtcNow
             };

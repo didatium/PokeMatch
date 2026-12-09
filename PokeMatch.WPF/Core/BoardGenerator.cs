@@ -93,6 +93,7 @@ namespace PokeMatch.WPF.Core
             for (int i = 0; i < pairCount; i++)
                 pairIds.Add(types[i % types.Count]);
             Shuffle(pairIds, random);
+            pairIds = ReduceAdjacentMatches(pairIds, pairing, rows, columns, random);
 
             var board = new BoardModel(rows, columns);
             for (int i = 0; i < pairing.Count; i++)
@@ -139,6 +140,7 @@ namespace PokeMatch.WPF.Core
 
             var cells = remaining.Select(t => new GridPoint(t.Y, t.X)).ToList();
             var pairing = BuildPairing(board.Rows, board.Columns, cells, rule, random);
+            pairIds = ReduceAdjacentMatches(pairIds, pairing, board.Rows, board.Columns, random);
 
             for (int i = 0; i < pairing.Count; i++)
             {
@@ -210,7 +212,7 @@ namespace PokeMatch.WPF.Core
                     var live = scratch.GetRemainingTiles().ToList();
                     Shuffle(live, random);
 
-                    if (!TryFindConnectablePair(scratch, live, out int i, out int j))
+                    if (!TryFindConnectablePair(scratch, live, origin, out int i, out int j))
                     {
                         stuck = true;
                         break;
@@ -238,6 +240,156 @@ namespace PokeMatch.WPF.Core
                 $"Không dựng được lời giải cho bàn cờ {rows}x{columns} sau {MaxPairingAttempts} lần thử.");
         }
 
+        private static List<int> ReduceAdjacentMatches(List<int> pairIds, IReadOnlyList<PairingStep> pairing,
+            int rows, int columns, Random random)
+        {
+            if (pairIds.Count < 2) return pairIds;
+
+            var pairAt = new int[rows, columns];
+            for (int i = 0; i < pairing.Count; i++)
+            {
+                pairAt[pairing[i].OriginFirst.Row, pairing[i].OriginFirst.Col] = i + 1;
+                pairAt[pairing[i].OriginSecond.Row, pairing[i].OriginSecond.Col] = i + 1;
+            }
+
+            var edges = new List<(int First, int Second)>();
+            for (int r = 0; r < rows; r++)
+            for (int c = 0; c < columns; c++)
+            {
+                int current = pairAt[r, c] - 1;
+                if (current < 0) continue;
+                if (r + 1 < rows && pairAt[r + 1, c] > 0)
+                    edges.Add((current, pairAt[r + 1, c] - 1));
+                if (c + 1 < columns && pairAt[r, c + 1] > 0)
+                    edges.Add((current, pairAt[r, c + 1] - 1));
+            }
+
+            int Score(IReadOnlyList<int> assignment)
+            {
+                int score = 0;
+                foreach (var (first, second) in edges)
+                    if (assignment[first] == assignment[second]) score++;
+                return score;
+            }
+
+            // First solve the zero-adjacency constraint with a bounded capacity-aware DSATUR search.
+            // If it finds no assignment, the fallback below minimizes the count.
+            var neighbors = Enumerable.Range(0, pairIds.Count).Select(_ => new HashSet<int>()).ToArray();
+            bool hasSelfConflict = false;
+            foreach (var (first, second) in edges)
+            {
+                if (first == second)
+                {
+                    hasSelfConflict = true;
+                    continue;
+                }
+                neighbors[first].Add(second);
+                neighbors[second].Add(first);
+            }
+
+            var colors = pairIds.Distinct().ToArray();
+            var capacities = colors.Select(color => pairIds.Count(id => id == color)).ToArray();
+            var assigned = Enumerable.Repeat(-1, pairIds.Count).ToArray();
+            int visited = 0;
+            const int SearchLimit = 20_000;
+
+            bool FindZeroAdjacency(int assignedCount)
+            {
+                if (assignedCount == assigned.Length) return true;
+                if (++visited > SearchLimit) return false;
+
+                int next = -1;
+                int bestSaturation = -1;
+                int bestDegree = -1;
+                for (int node = 0; node < assigned.Length; node++)
+                {
+                    if (assigned[node] >= 0) continue;
+                    var used = new HashSet<int>();
+                    foreach (int neighbor in neighbors[node])
+                        if (assigned[neighbor] >= 0) used.Add(assigned[neighbor]);
+                    int saturation = used.Count;
+                    if (saturation > bestSaturation || saturation == bestSaturation && neighbors[node].Count > bestDegree)
+                    {
+                        next = node;
+                        bestSaturation = saturation;
+                        bestDegree = neighbors[node].Count;
+                    }
+                }
+
+                var unavailable = new HashSet<int>();
+                foreach (int neighbor in neighbors[next])
+                    if (assigned[neighbor] >= 0) unavailable.Add(assigned[neighbor]);
+
+                foreach (int colorIndex in Enumerable.Range(0, colors.Length)
+                             .Where(i => capacities[i] > 0 && !unavailable.Contains(i))
+                             .OrderByDescending(i => capacities[i]))
+                {
+                    assigned[next] = colorIndex;
+                    capacities[colorIndex]--;
+
+                    bool hasOptions = true;
+                    for (int node = 0; node < assigned.Length && hasOptions; node++)
+                    {
+                        if (assigned[node] >= 0) continue;
+                        bool canColor = false;
+                        foreach (int color in Enumerable.Range(0, colors.Length))
+                        {
+                            if (capacities[color] <= 0) continue;
+                            if (neighbors[node].Any(n => assigned[n] == color)) continue;
+                            canColor = true;
+                            break;
+                        }
+                        if (!canColor) hasOptions = false;
+                    }
+
+                    if (hasOptions && FindZeroAdjacency(assignedCount + 1)) return true;
+                    capacities[colorIndex]++;
+                    assigned[next] = -1;
+                    if (visited > SearchLimit) return false;
+                }
+                return false;
+            }
+
+            if (!hasSelfConflict && FindZeroAdjacency(0))
+                return assigned.Select(colorIndex => colors[colorIndex]).ToList();
+
+            var best = pairIds.ToList();
+            int bestScore = Score(best);
+            int iterations = pairIds.Count >= 80 ? 24000 : 10000;
+            for (int restart = 0; restart < 4 && bestScore > 0; restart++)
+            {
+                var candidate = restart == 0 ? pairIds.ToList() : best.ToList();
+                if (restart > 0) Shuffle(candidate, random);
+                int score = Score(candidate);
+                for (int step = 0; step < iterations && score > 0; step++)
+                {
+                    int first = random.Next(candidate.Count);
+                    int second = random.Next(candidate.Count - 1);
+                    if (second >= first) second++;
+                    (candidate[first], candidate[second]) = (candidate[second], candidate[first]);
+
+                    int nextScore = Score(candidate);
+                    double progress = (double)step / iterations;
+                    double temperature = 2.0 * (1.0 - progress) + 0.02;
+                    bool accept = nextScore <= score || random.NextDouble() < Math.Exp((score - nextScore) / temperature);
+                    if (accept)
+                    {
+                        score = nextScore;
+                        if (score < bestScore)
+                        {
+                            best = candidate.ToList();
+                            bestScore = score;
+                        }
+                    }
+                    else
+                    {
+                        (candidate[first], candidate[second]) = (candidate[second], candidate[first]);
+                    }
+                }
+            }
+            return best;
+        }
+
         private static void ApplyMovesToOrigin(GridPoint[,] origin, IReadOnlyList<TileMove> moves)
         {
             // Đọc hết trước rồi mới ghi để các thẻ trong cùng cột không ghi đè lẫn nhau.
@@ -249,14 +401,32 @@ namespace PokeMatch.WPF.Core
                 origin[moves[k].To.Row, moves[k].To.Col] = carried[k];
         }
 
-        private static bool TryFindConnectablePair(BoardModel scratch, IReadOnlyList<TileModel> tiles, out int i, out int j)
+        private static bool TryFindConnectablePair(BoardModel scratch, IReadOnlyList<TileModel> tiles,
+            GridPoint[,] origin, out int i, out int j)
         {
+            int adjacentFirst = -1;
+            int adjacentSecond = -1;
             for (i = 0; i < tiles.Count; i++)
             {
                 for (j = i + 1; j < tiles.Count; j++)
                 {
-                    if (PathFinder.CanConnect(scratch, tiles[i], tiles[j])) return true;
+                    if (!PathFinder.CanConnect(scratch, tiles[i], tiles[j])) continue;
+                    var firstOrigin = origin[tiles[i].Y, tiles[i].X];
+                    var secondOrigin = origin[tiles[j].Y, tiles[j].X];
+                    if (Math.Abs(firstOrigin.Row - secondOrigin.Row) + Math.Abs(firstOrigin.Col - secondOrigin.Col) > 1)
+                        return true;
+                    if (adjacentFirst < 0)
+                    {
+                        adjacentFirst = i;
+                        adjacentSecond = j;
+                    }
                 }
+            }
+            if (adjacentFirst >= 0)
+            {
+                i = adjacentFirst;
+                j = adjacentSecond;
+                return true;
             }
             i = j = -1;
             return false;

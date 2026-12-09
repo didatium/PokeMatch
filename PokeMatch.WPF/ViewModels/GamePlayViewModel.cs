@@ -41,6 +41,9 @@ namespace PokeMatch.WPF.ViewModels
         private bool _isResolving;
         private bool _isTransitioning;
         private bool _isDisposed;
+        private bool _isHintActive;
+        private TileViewModel? _hintedFirst;
+        private TileViewModel? _hintedSecond;
 
         [ObservableProperty]
         private bool _isPaused;
@@ -134,6 +137,9 @@ namespace PokeMatch.WPF.ViewModels
         /// <summary>Bàn cờ vừa được xáo trộn vì bế tắc (đã hiện "SHUFFLE!").</summary>
         public event Action? BoardShuffled;
 
+        /// <summary>Начинает fade-out перед ручным перемешиванием.</summary>
+        public event Action? BoardShuffleStarting;
+
         /// <summary>Gợi ý một cặp hợp lệ để View phát hiệu ứng nhấp nháy.</summary>
         public event Action<TileViewModel, TileViewModel>? HintShown;
 
@@ -210,6 +216,10 @@ namespace PokeMatch.WPF.ViewModels
 
             Score = 0;
             Lives = _options.Lives;
+            RemainingHints = 3;
+            RemainingShuffles = 3;
+            _isHintActive = false;
+            _hintedFirst = _hintedSecond = null;
             State = GameState.Playing;
             IsPaused = false;
 
@@ -227,6 +237,8 @@ namespace PokeMatch.WPF.ViewModels
             Score = save.Score;
             _levelStartScore = Math.Clamp(save.LevelStartScore, 0, save.Score);
             Lives = save.Lives;
+            RemainingHints = Math.Max(0, save.RemainingHints);
+            RemainingShuffles = Math.Max(0, save.RemainingShuffles);
             RemainingSeconds = save.RemainingSeconds;
             DifficultyText = $"DIFFICULTY: {save.Difficulty}";
             State = GameState.Playing;
@@ -357,6 +369,14 @@ namespace PokeMatch.WPF.ViewModels
                 b.SetSelected(false);
                 _isResolving = false;
                 return;
+            }
+
+            if (_isHintActive &&
+                (ReferenceEquals(a, _hintedFirst) && ReferenceEquals(b, _hintedSecond) ||
+                 ReferenceEquals(a, _hintedSecond) && ReferenceEquals(b, _hintedFirst)))
+            {
+                _isHintActive = false;
+                _hintedFirst = _hintedSecond = null;
             }
 
             a.BeginExplosion();
@@ -600,13 +620,22 @@ namespace PokeMatch.WPF.ViewModels
         [RelayCommand]
         private void Hint()
         {
-            if (!CanUseBoardAction() || RemainingHints <= 0 || Board.IsCleared) return;
+            if (!CanUseBoardAction() || _isHintActive || RemainingHints <= 0 || Board.IsCleared) return;
 
             var move = PathFinder.FindAvailableMove(Board);
             if (move == null) return;
 
             RemainingHints--;
-            HintShown?.Invoke(GetTile(move.First.Y, move.First.X), GetTile(move.Second.Y, move.Second.X));
+            _isHintActive = true;
+            _hintedFirst = GetTile(move.First.Y, move.First.X);
+            _hintedSecond = GetTile(move.Second.Y, move.Second.X);
+            HintShown?.Invoke(_hintedFirst, _hintedSecond);
+            SaveProgress();
+            Schedule(TimeSpan.FromSeconds(2.5), () =>
+            {
+                _isHintActive = false;
+                _hintedFirst = _hintedSecond = null;
+            });
         }
 
         [RelayCommand]
@@ -614,14 +643,21 @@ namespace PokeMatch.WPF.ViewModels
         {
             if (!CanUseBoardAction() || RemainingShuffles <= 0 || Board.IsCleared) return;
 
+            _isResolving = true;
             _firstSelected?.SetSelected(false);
             _firstSelected = null;
-            BoardGenerator.ShuffleRemaining(Board, _random, _rule);
-            foreach (var tile in Tiles) tile.Refresh();
-
             RemainingShuffles--;
             ShowStatus("SHUFFLE!", _options.StatusDuration);
-            BoardShuffled?.Invoke();
+            BoardShuffleStarting?.Invoke();
+            Schedule(TimeSpan.FromMilliseconds(200), () =>
+            {
+                if (_isDisposed || State != GameState.Playing) { _isResolving = false; return; }
+                BoardGenerator.ShuffleRemaining(Board, _random, _rule);
+                foreach (var tile in Tiles) tile.Refresh();
+                _isResolving = false;
+                BoardShuffled?.Invoke();
+                SaveProgress();
+            });
         }
 
         [RelayCommand]
@@ -674,7 +710,7 @@ namespace PokeMatch.WPF.ViewModels
                 ? DifficultyText["DIFFICULTY:".Length..].Trim()
                 : DifficultyText;
 
-            _saveService.Save(Board, Score, RemainingSeconds, Lives, difficulty, Level, _levelStartScore);
+            _saveService.Save(Board, Score, RemainingSeconds, Lives, difficulty, Level, _levelStartScore, RemainingHints, RemainingShuffles);
         }
 
         private void OpenSettings()
