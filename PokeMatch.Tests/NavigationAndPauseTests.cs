@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using PokeMatch.WPF.Models;
 using PokeMatch.WPF.Services;
 using PokeMatch.WPF.ViewModels;
 using Xunit;
@@ -77,22 +78,36 @@ namespace PokeMatch.Tests
             var firstMenu = Assert.IsType<MenuViewModel>(mainVm.CurrentView);
 
             firstMenu.NewGameCommand.Execute(null);
+            Assert.True(mainVm.IsDifficultyMenuOpen);
+            mainVm.DifficultyMenu.SelectDifficultyCommand.Execute(GameDifficulty.Easy);
+            Assert.False(mainVm.IsDifficultyMenuOpen);
             var firstGamePlay = Assert.IsType<GamePlayViewModel>(mainVm.CurrentView);
 
             firstGamePlay.BackCommand.Execute(null);
             var secondMenu = Assert.IsType<MenuViewModel>(mainVm.CurrentView);
             Assert.NotSame(firstMenu, secondMenu);
 
-            // Executing commands on old ViewModels should no longer mutate MainViewModel.CurrentView
+            // Executing commands on old ViewModels should no longer mutate MainViewModel state
             firstMenu.NewGameCommand.Execute(null);
+            Assert.False(mainVm.IsDifficultyMenuOpen);
             Assert.Same(secondMenu, mainVm.CurrentView);
 
             secondMenu.NewGameCommand.Execute(null);
+            Assert.True(mainVm.IsDifficultyMenuOpen);
+            mainVm.DifficultyMenu.SelectDifficultyCommand.Execute(GameDifficulty.Medium);
+            Assert.False(mainVm.IsDifficultyMenuOpen);
             var secondGamePlay = Assert.IsType<GamePlayViewModel>(mainVm.CurrentView);
             Assert.NotSame(firstGamePlay, secondGamePlay);
 
-            firstGamePlay.BackCommand.Execute(null);
-            Assert.Same(secondGamePlay, mainVm.CurrentView);
+            try
+            {
+                firstGamePlay.BackCommand.Execute(null);
+                Assert.Same(secondGamePlay, mainVm.CurrentView);
+            }
+            finally
+            {
+                secondGamePlay.Dispose();
+            }
         }
     }
 }
