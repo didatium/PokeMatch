@@ -114,6 +114,7 @@ namespace PokeMatch.WPF.Views
             viewModel.PairRejected += OnPairRejected;
             viewModel.PairRemoved += OnPairRemoved;
             viewModel.BoardShuffled += OnBoardShuffled;
+            viewModel.BoardShuffleStarting += OnBoardShuffleStarting;
             viewModel.TilesShifted += OnTilesShifted;
             viewModel.LevelCleared += OnLevelCleared;
             viewModel.LifeLost += OnLifeLost;
@@ -128,6 +129,7 @@ namespace PokeMatch.WPF.Views
             _viewModel.PairRejected -= OnPairRejected;
             _viewModel.PairRemoved -= OnPairRemoved;
             _viewModel.BoardShuffled -= OnBoardShuffled;
+            _viewModel.BoardShuffleStarting -= OnBoardShuffleStarting;
             _viewModel.TilesShifted -= OnTilesShifted;
             _viewModel.LevelCleared -= OnLevelCleared;
             _viewModel.LifeLost -= OnLifeLost;
@@ -172,7 +174,20 @@ namespace PokeMatch.WPF.Views
             }
         }
 
-        private void OnBoardShuffled() => _audio?.PlaySfx(GameSfx.Shuffle);
+        private void OnBoardShuffleStarting()
+        {
+            foreach (var tile in TileItemsControl.Items)
+                if (TileItemsControl.ItemContainerGenerator.ContainerFromItem(tile) is DependencyObject container)
+                    FindVisualChild<TileItemControl>(container)?.PlayShuffleFadeOut();
+        }
+
+        private void OnBoardShuffled()
+        {
+            _audio?.PlaySfx(GameSfx.Shuffle);
+            foreach (var tile in TileItemsControl.Items)
+                if (TileItemsControl.ItemContainerGenerator.ContainerFromItem(tile) is DependencyObject container)
+                    FindVisualChild<TileItemControl>(container)?.PlayShuffleFadeIn();
+        }
 
         private void OnLevelCleared(int level) => _audio?.PlaySfx(GameSfx.LevelClear);
 

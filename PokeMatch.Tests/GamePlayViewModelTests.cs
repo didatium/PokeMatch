@@ -2,6 +2,7 @@ using PokeMatch.WPF.Core;
 using PokeMatch.WPF.Models;
 using PokeMatch.WPF.Services;
 using PokeMatch.WPF.ViewModels;
+using System.Diagnostics;
 using Xunit;
 
 namespace PokeMatch.Tests
@@ -539,7 +540,78 @@ namespace PokeMatch.Tests
             Assert.Equal(GameState.Playing, vm.State);
             Assert.Equal(48, vm.Board.RemainingCount);
             Assert.Equal(48, vm.Tiles.Count);
+            Assert.Equal(3, vm.RemainingHints);
+            Assert.Equal(3, vm.RemainingShuffles);
             Assert.True(clock.IsRunning);
+        }
+
+        [Fact]
+        public void HintCommand_DebitsOnlyOnceWhileHintIsVisible()
+        {
+            var (vm, _, scheduler) = Create(BoardModel.FromLayout("11"));
+            int shown = 0;
+            vm.HintShown += (_, _) => shown++;
+
+            vm.HintCommand.Execute(null);
+            vm.HintCommand.Execute(null);
+            vm.HintCommand.Execute(null);
+
+            Assert.Equal(2, vm.RemainingHints);
+            Assert.Equal(1, shown);
+            scheduler.RunNext();
+            vm.HintCommand.Execute(null);
+            Assert.Equal(1, vm.RemainingHints);
+            Assert.Equal(2, shown);
+        }
+
+        [Fact]
+        public void ShuffleCommand_WaitsForFadeOutBeforeChangingBoard()
+        {
+            var (vm, _, scheduler) = Create(BoardModel.FromLayout("12", "21"));
+            bool started = false;
+            bool shuffled = false;
+            vm.BoardShuffleStarting += () => started = true;
+            vm.BoardShuffled += () => shuffled = true;
+
+            vm.ShuffleCommand.Execute(null);
+
+            Assert.True(started);
+            Assert.False(shuffled);
+            Assert.Equal(2, vm.RemainingShuffles);
+            Assert.Equal(new[] { 1, 2, 2, 1 }, vm.Board.ToMatrix().Cast<int>().ToArray());
+            scheduler.RunNext();
+            scheduler.RunNext();
+            Assert.True(shuffled);
+            Assert.True(PathFinder.CheckAvailableMoves(vm.Board));
+        }
+
+        [Fact]
+        public void Continue_RestoresRemainingBoardActions()
+        {
+            var save = GameSaveData.FromBoard(BoardModel.FromLayout("11"), 0, 90, 3,
+                remainingHints: 1, remainingShuffles: 2);
+            var vm = new GamePlayViewModel(clock: new FakeClock(), scheduler: new FakeScheduler(), initialSave: save);
+
+            Assert.Equal(1, vm.RemainingHints);
+            Assert.Equal(2, vm.RemainingShuffles);
+        }
+
+        [Fact]
+        public void ShuffleAndAutoClear_CompleteOnHardBoardWithinPerformanceBudget()
+        {
+            var board = BoardGenerator.GenerateBoard(15, 20, 12, new Random(42), LevelRule.GravityDown);
+            var timer = Stopwatch.StartNew();
+            BoardGenerator.ShuffleRemaining(board, new Random(43), LevelRule.GravityDown);
+            timer.Stop();
+            Assert.True(timer.Elapsed < TimeSpan.FromSeconds(10), $"ShuffleRemaining took {timer.Elapsed} on a 15x20 board.");
+
+            var vm = new GamePlayViewModel(new GamePlayOptions { Rows = 15, Columns = 20, MaxLevel = 1, TypeCount = 12 },
+                new FakeClock(), new FakeScheduler(), new Random(44));
+            timer.Restart();
+            vm.AutoClearCommand.Execute(null);
+            timer.Stop();
+            Assert.True(timer.Elapsed < TimeSpan.FromSeconds(10), $"AutoClear took {timer.Elapsed} on a 15x20 board.");
+            Assert.Equal(GameState.Won, vm.State);
         }
 
         [Fact]

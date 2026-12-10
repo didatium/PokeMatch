@@ -11,7 +11,7 @@ namespace PokeMatch.WPF.Models
         public int Columns { get; init; } = 8;
 
         /// <summary>Số loại Pokemon khác nhau dùng trong một level.</summary>
-        public int TypeCount { get; init; } = 12;
+        public int TypeCount { get; init; } = 22;
 
         /// <summary>Số level của một ván (3 level đầu: đứng yên, dồn xuống, dồn lên).</summary>
         public int MaxLevel { get; init; } = LevelRules.SupportedLevels;
