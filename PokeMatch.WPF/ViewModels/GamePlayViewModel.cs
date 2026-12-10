@@ -87,10 +87,12 @@ namespace PokeMatch.WPF.ViewModels
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(HintButtonText))]
+        [NotifyCanExecuteChangedFor(nameof(HintCommand))]
         private int _remainingHints = 3;
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(ShuffleButtonText))]
+        [NotifyCanExecuteChangedFor(nameof(ShuffleCommand))]
         private int _remainingShuffles = 3;
 
         [ObservableProperty]
@@ -617,7 +619,9 @@ namespace PokeMatch.WPF.ViewModels
             ReturnToMainMenu();
         }
 
-        [RelayCommand]
+        private bool CanHint() => RemainingHints > 0;
+
+        [RelayCommand(CanExecute = nameof(CanHint))]
         private void Hint()
         {
             if (!CanUseBoardAction() || _isHintActive || RemainingHints <= 0 || Board.IsCleared) return;
@@ -638,7 +642,9 @@ namespace PokeMatch.WPF.ViewModels
             });
         }
 
-        [RelayCommand]
+        private bool CanShuffle() => RemainingShuffles > 0;
+
+        [RelayCommand(CanExecute = nameof(CanShuffle))]
         private void Shuffle()
         {
             if (!CanUseBoardAction() || RemainingShuffles <= 0 || Board.IsCleared) return;

@@ -20,6 +20,7 @@ namespace PokeMatch.WPF.Views
             public const string Fail = "SFX/fail.wav";
             public const string Explosion = "SFX/explosion.wav";
             public const string Shuffle = "SFX/shuffle.wav";
+            public const string Hint = "SFX/hint.wav";
             public const string LevelClear = "SFX/level_clear.wav";
             public const string Win = "SFX/win.wav";
             public const string Lose = "SFX/lose.wav";
@@ -29,6 +30,7 @@ namespace PokeMatch.WPF.Views
         private GamePlayViewModel? _viewModel;
         private SettingsMenuViewModel? _settingsViewModel;
         private AudioService? _audio;
+        private (TileViewModel First, TileViewModel Second)? _activeHintTiles;
 
         public GamePlayView()
         {
@@ -51,6 +53,7 @@ namespace PokeMatch.WPF.Views
 
         private void GamePlayView_Unloaded(object sender, RoutedEventArgs e)
         {
+            StopActiveHintAnimation();
             DetachSettingsVolumeSync();
             DetachViewModel();
             ConnectorCanvas.ClearEffects();
@@ -68,6 +71,7 @@ namespace PokeMatch.WPF.Views
             _audio.PreloadSfx(GameSfx.Fail, GameSfx.Fail);
             _audio.PreloadSfx(GameSfx.Explosion, GameSfx.Explosion);
             _audio.PreloadSfx(GameSfx.Shuffle, GameSfx.Shuffle);
+            _audio.PreloadSfx(GameSfx.Hint, GameSfx.Hint);
             _audio.PreloadSfx(GameSfx.LevelClear, GameSfx.LevelClear);
             _audio.PreloadSfx(GameSfx.Win, GameSfx.Win);
             _audio.PreloadSfx(GameSfx.Lose, GameSfx.Lose);
@@ -115,6 +119,7 @@ namespace PokeMatch.WPF.Views
             viewModel.PairRemoved += OnPairRemoved;
             viewModel.BoardShuffled += OnBoardShuffled;
             viewModel.BoardShuffleStarting += OnBoardShuffleStarting;
+            viewModel.HintShown += OnHintShown;
             viewModel.TilesShifted += OnTilesShifted;
             viewModel.LevelCleared += OnLevelCleared;
             viewModel.LifeLost += OnLifeLost;
@@ -125,11 +130,13 @@ namespace PokeMatch.WPF.Views
         {
             if (_viewModel == null) return;
 
+            StopActiveHintAnimation();
             _viewModel.PairMatched -= OnPairMatched;
             _viewModel.PairRejected -= OnPairRejected;
             _viewModel.PairRemoved -= OnPairRemoved;
             _viewModel.BoardShuffled -= OnBoardShuffled;
             _viewModel.BoardShuffleStarting -= OnBoardShuffleStarting;
+            _viewModel.HintShown -= OnHintShown;
             _viewModel.TilesShifted -= OnTilesShifted;
             _viewModel.LevelCleared -= OnLevelCleared;
             _viewModel.LifeLost -= OnLifeLost;
@@ -140,6 +147,15 @@ namespace PokeMatch.WPF.Views
         // Nối đúng: âm thanh Match + vẽ tia sét theo danh sách toạ độ uốn khúc.
         private void OnPairMatched(PairMatchedEventArgs args)
         {
+            if (_activeHintTiles is { } hintPair &&
+                (ReferenceEquals(args.First, hintPair.First) ||
+                 ReferenceEquals(args.First, hintPair.Second) ||
+                 ReferenceEquals(args.Second, hintPair.First) ||
+                 ReferenceEquals(args.Second, hintPair.Second)))
+            {
+                StopActiveHintAnimation();
+            }
+
             _audio?.PlaySfx(GameSfx.Match);
 
             if (TryGetBoardMetrics(out double cellWidth, out double cellHeight, out Point origin))
@@ -176,9 +192,27 @@ namespace PokeMatch.WPF.Views
 
         private void OnBoardShuffleStarting()
         {
+            StopActiveHintAnimation();
             foreach (var tile in TileItemsControl.Items)
                 if (TileItemsControl.ItemContainerGenerator.ContainerFromItem(tile) is DependencyObject container)
                     FindVisualChild<TileItemControl>(container)?.PlayShuffleFadeOut();
+        }
+
+        private void OnHintShown(TileViewModel first, TileViewModel second)
+        {
+            StopActiveHintAnimation();
+            _audio?.PlaySfx(GameSfx.Hint);
+            _activeHintTiles = (first, second);
+            FindTileControl(first)?.PlayHintAnimation(2.5);
+            FindTileControl(second)?.PlayHintAnimation(2.5);
+        }
+
+        private void StopActiveHintAnimation()
+        {
+            if (_activeHintTiles is not { } pair) return;
+            _activeHintTiles = null;
+            FindTileControl(pair.First)?.StopHintAnimation();
+            FindTileControl(pair.Second)?.StopHintAnimation();
         }
 
         private void OnBoardShuffled()

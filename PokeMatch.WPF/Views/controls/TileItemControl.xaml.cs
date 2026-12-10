@@ -52,6 +52,9 @@ namespace PokeMatch.WPF.Views.controls
             set => SetValue(IsExplodingProperty, value);
         }
 
+        private Storyboard? _hintStoryboard;
+        private EventHandler? _hintCompletedHandler;
+
         public TileItemControl()
         {
             InitializeComponent();
@@ -62,6 +65,7 @@ namespace PokeMatch.WPF.Views.controls
         /// </summary>
         public Task PlayExplodeAnimationAsync(int durationMs = 250)
         {
+            StopHintAnimation();
             if (TileBorder == null || TileScale == null)
                 return Task.CompletedTask;
 
@@ -148,10 +152,62 @@ namespace PokeMatch.WPF.Views.controls
         }
 
         /// <summary>
+        /// Chạy hiệu ứng Storyboard làm viền ô cờ nhấp nháy phát sáng liên tục trong 2-3 giây khi gợi ý.
+        /// </summary>
+        public void PlayHintAnimation(double durationSeconds = 2.5)
+        {
+            if (HintGlowBorder == null) return;
+
+            StopHintAnimation();
+
+            var pulse = new DoubleAnimation(0.25, 1.0, TimeSpan.FromMilliseconds(250))
+            {
+                AutoReverse = true,
+                RepeatBehavior = new RepeatBehavior(TimeSpan.FromSeconds(Math.Max(0.5, durationSeconds))),
+                FillBehavior = FillBehavior.Stop
+            };
+
+            Storyboard.SetTarget(pulse, HintGlowBorder);
+            Storyboard.SetTargetProperty(pulse, new PropertyPath(OpacityProperty));
+
+            var storyboard = new Storyboard();
+            storyboard.Children.Add(pulse);
+
+            _hintCompletedHandler = (_, _) => StopHintAnimation();
+            storyboard.Completed += _hintCompletedHandler;
+
+            _hintStoryboard = storyboard;
+            HintGlowBorder.Opacity = 1.0;
+            storyboard.Begin(this, isControllable: true);
+        }
+
+        /// <summary>Dừng hiệu ứng phát sáng gợi ý nếu đang chạy.</summary>
+        public void StopHintAnimation()
+        {
+            if (_hintStoryboard != null)
+            {
+                if (_hintCompletedHandler != null)
+                {
+                    _hintStoryboard.Completed -= _hintCompletedHandler;
+                    _hintCompletedHandler = null;
+                }
+                _hintStoryboard.Stop(this);
+                _hintStoryboard = null;
+            }
+
+            if (HintGlowBorder != null)
+            {
+                HintGlowBorder.BeginAnimation(OpacityProperty, null);
+                HintGlowBorder.Opacity = 0.0;
+            }
+        }
+
+        /// <summary>
         /// Khôi phục trạng thái hiển thị ban đầu (dùng khi tái sử dụng ô lúc Restart hoặc Shuffle).
         /// </summary>
         public void ResetVisualState()
         {
+            StopHintAnimation();
             if (TileBorder != null)
             {
                 TileBorder.BeginAnimation(OpacityProperty, null);

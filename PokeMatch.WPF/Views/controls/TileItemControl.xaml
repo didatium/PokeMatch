@@ -16,9 +16,20 @@
                 <TranslateTransform x:Name="TileTranslate" X="0" Y="0"/>
             </TransformGroup>
         </Border.RenderTransform>
-        <Image x:Name="TileImage" 
-               Source="{Binding AssetSource, RelativeSource={RelativeSource AncestorType=UserControl}}"
-               Stretch="Uniform"
-               RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+        <Grid>
+            <Image x:Name="TileImage" 
+                   Source="{Binding AssetSource, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                   Stretch="Uniform"
+                   RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+            <Border x:Name="HintGlowBorder"
+                    BorderThickness="3"
+                    BorderBrush="#FFE066"
+                    Opacity="0"
+                    IsHitTestVisible="False">
+                <Border.Effect>
+                    <DropShadowEffect Color="#FFD166" BlurRadius="12" ShadowDepth="0" Opacity="0.95"/>
+                </Border.Effect>
+            </Border>
+        </Grid>
     </Border>
 </UserControl>
