@@ -7,7 +7,8 @@
         MinHeight="600"
         UseLayoutRounding="True"
         TextOptions.TextFormattingMode="Display"
-        WindowStartupLocation="CenterScreen">
+        WindowStartupLocation="CenterScreen"
+        Background="Black">
     <Window.DataContext>
         <vm:MainViewModel/>
     </Window.DataContext>
@@ -16,7 +17,11 @@
         <BooleanToVisibilityConverter
             x:Key="BooleanToVisibilityConverter"/>
     </Window.Resources>
-    <Grid >
+
+    <!-- Viewbox maintains 16:9 aspect ratio with letterboxing -->
+    <Viewbox Stretch="Uniform" StretchDirection="Both">
+        <!-- Fixed 16:9 content area -->
+        <Grid Width="1280" Height="720">
 
                 <!-- Nội dung màn hình hiện tại -->
                 <ContentControl Content="{Binding CurrentView}"/>
@@ -40,5 +45,6 @@
                            Opacity="{Binding SettingsMenu.BrightnessOverlayOpacity}"
                            IsHitTestVisible="False"
                            Panel.ZIndex="999"/>
-    </Grid>
+        </Grid>
+    </Viewbox>
 </Window>
