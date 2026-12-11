@@ -107,11 +107,12 @@
         <Grid x:Name="BoardContainer"
               Grid.Row="1"
               Margin="16">
-            <Grid x:Name="BoardHost"
-                  HorizontalAlignment="Center"
-                  VerticalAlignment="Center"
-                  Width="{Binding ActualWidth, ElementName=BoardContainer, Converter={StaticResource PercentageConverter}, ConverterParameter=0.8}"
-                  Height="{Binding ActualHeight, ElementName=BoardContainer, Converter={StaticResource PercentageConverter}, ConverterParameter=0.8}">
+            <Viewbox HorizontalAlignment="Center"
+                     VerticalAlignment="Center"
+                     Stretch="Uniform"
+                     MaxWidth="{Binding ActualWidth, ElementName=BoardContainer, Converter={StaticResource PercentageConverter}, ConverterParameter=0.8}"
+                     MaxHeight="{Binding ActualHeight, ElementName=BoardContainer, Converter={StaticResource PercentageConverter}, ConverterParameter=0.8}">
+                <Grid x:Name="BoardHost">
 
                 <Border Background="#162238"
                         BorderBrush="{StaticResource HudBorder}"
@@ -196,7 +197,8 @@
                                Foreground="{StaticResource GameAccent}"
                                FontSize="26"/>
                 </Border>
-            </Grid>
+                </Grid>
+            </Viewbox>
         </Grid>
 
         <!-- ====================================== -->
