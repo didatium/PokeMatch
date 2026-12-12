@@ -77,6 +77,15 @@ namespace PokeMatch.Tests
                 return true;
             }
 
+            public bool RunNextWithDelay(TimeSpan delay)
+            {
+                var entry = _entries.FirstOrDefault(e => !e.Cancelled && !e.Done && e.Delay == delay);
+                if (entry == null) return false;
+                entry.Done = true;
+                entry.Action();
+                return true;
+            }
+
             public void RunAll()
             {
                 while (RunNext()) { }
@@ -594,6 +603,83 @@ namespace PokeMatch.Tests
 
             Assert.Equal(1, vm.RemainingHints);
             Assert.Equal(2, vm.RemainingShuffles);
+        }
+
+        [Fact]
+        public void DifficultyOptions_UseDifferentTypeCounts_AndAsianModeIsInfinite()
+        {
+            Assert.Equal(10, GamePlayOptions.CreateForDifficulty(GameDifficulty.Easy).TypeCount);
+            Assert.Equal(16, GamePlayOptions.CreateForDifficulty(GameDifficulty.Medium).TypeCount);
+            Assert.Equal(22, GamePlayOptions.CreateForDifficulty(GameDifficulty.Hard).TypeCount);
+
+            var asian = GamePlayOptions.CreateForDifficulty(GameDifficulty.AsianMode);
+            Assert.Equal(36, asian.TypeCount);
+            Assert.True(asian.IsInfinite);
+        }
+
+        [Fact]
+        public void AsianMode_ContinuesPastLevelThree()
+        {
+            var options = new GamePlayOptions
+            {
+                Rows = 2,
+                Columns = 2,
+                TypeCount = 1,
+                IsInfinite = true,
+                MaxLevel = int.MaxValue,
+                LevelTransitionDelay = TimeSpan.FromMilliseconds(1)
+            };
+            var (vm, _, scheduler) = Create(options: options);
+
+            ClearCurrentLevel(vm, scheduler);
+            ClearCurrentLevel(vm, scheduler);
+            ClearCurrentLevel(vm, scheduler);
+
+            Assert.Equal(4, vm.Level);
+            Assert.Equal(GameState.Playing, vm.State);
+            Assert.Equal("LEVEL 4/∞", vm.LevelText);
+        }
+
+        [Fact]
+        public void HintCommand_AllowsNewHintWhenHintedPairIsRemovedEarly()
+        {
+            var (vm, _, scheduler) = Create(BoardModel.FromLayout("1122"));
+            int hintsShown = 0;
+            TileViewModel? hintedFirst = null;
+            TileViewModel? hintedSecond = null;
+            vm.HintShown += (first, second) =>
+            {
+                hintsShown++;
+                hintedFirst = first;
+                hintedSecond = second;
+            };
+
+            vm.HintCommand.Execute(null);
+            vm.SelectTileCommand.Execute(hintedFirst);
+            vm.SelectTileCommand.Execute(hintedSecond);
+            Assert.True(scheduler.RunNextWithDelay(TimeSpan.FromMilliseconds(250)));
+
+            vm.HintCommand.Execute(null);
+
+            Assert.Equal(2, hintsShown);
+            Assert.Equal(1, vm.RemainingHints);
+        }
+
+        [Fact]
+        public void ManualShuffle_DoesNotRunWhilePausedAndResumesAfterUnpause()
+        {
+            var (vm, _, scheduler) = Create(BoardModel.FromLayout("12", "21"));
+            int shuffled = 0;
+            vm.BoardShuffled += () => shuffled++;
+
+            vm.ShuffleCommand.Execute(null);
+            vm.PauseCommand.Execute(null);
+            Assert.True(scheduler.RunNextWithDelay(TimeSpan.FromMilliseconds(200)));
+            Assert.Equal(0, shuffled);
+
+            vm.ResumeCommand.Execute(null);
+            Assert.True(scheduler.RunNextWithDelay(TimeSpan.FromMilliseconds(200)));
+            Assert.Equal(1, shuffled);
         }
 
         [Fact]
