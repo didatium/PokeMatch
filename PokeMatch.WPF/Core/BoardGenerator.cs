@@ -275,6 +275,7 @@ namespace PokeMatch.WPF.Core
             // First solve the zero-adjacency constraint with a bounded capacity-aware DSATUR search.
             // If it finds no assignment, the fallback below minimizes the count.
             var neighbors = Enumerable.Range(0, pairIds.Count).Select(_ => new HashSet<int>()).ToArray();
+            var incidentEdges = Enumerable.Range(0, pairIds.Count).Select(_ => new List<int>()).ToArray();
             bool hasSelfConflict = false;
             foreach (var (first, second) in edges)
             {
@@ -285,6 +286,8 @@ namespace PokeMatch.WPF.Core
                 }
                 neighbors[first].Add(second);
                 neighbors[second].Add(first);
+                incidentEdges[first].Add(second);
+                incidentEdges[second].Add(first);
             }
 
             var colors = pairIds.Distinct().ToArray();
@@ -366,9 +369,27 @@ namespace PokeMatch.WPF.Core
                     int first = random.Next(candidate.Count);
                     int second = random.Next(candidate.Count - 1);
                     if (second >= first) second++;
+
+                    int firstId = candidate[first];
+                    int secondId = candidate[second];
+                    if (firstId == secondId) continue;
+
+                    // Only edges touching the swapped pair can change their contribution.
+                    int delta = 0;
+                    foreach (int neighbor in incidentEdges[first])
+                    {
+                        if (neighbor == second) continue;
+                        delta += (secondId == candidate[neighbor] ? 1 : 0) - (firstId == candidate[neighbor] ? 1 : 0);
+                    }
+                    foreach (int neighbor in incidentEdges[second])
+                    {
+                        if (neighbor == first) continue;
+                        delta += (firstId == candidate[neighbor] ? 1 : 0) - (secondId == candidate[neighbor] ? 1 : 0);
+                    }
+
                     (candidate[first], candidate[second]) = (candidate[second], candidate[first]);
 
-                    int nextScore = Score(candidate);
+                    int nextScore = score + delta;
                     double progress = (double)step / iterations;
                     double temperature = 2.0 * (1.0 - progress) + 0.02;
                     bool accept = nextScore <= score || random.NextDouble() < Math.Exp((score - nextScore) / temperature);
