@@ -108,7 +108,7 @@ namespace PokeMatch.WPF.ViewModels
         public string TimerText => $"{RemainingSeconds / 60:00}:{RemainingSeconds % 60:00}";
 
         /// <summary>Nhãn level trên HUD, ví dụ "LEVEL 2/3".</summary>
-        public string LevelText => $"LEVEL {Level}/{_options.MaxLevel}";
+        public string LevelText => _options.MaxLevel == int.MaxValue ? $"LEVEL {Level}" : $"LEVEL {Level}/{_options.MaxLevel}";
 
         /// <summary>Nút Hint hiển thị số lượt còn lại.</summary>
         public string HintButtonText => $"HINT({RemainingHints})";

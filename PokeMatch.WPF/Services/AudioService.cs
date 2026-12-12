@@ -1,31 +1,54 @@
+
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Windows;
 using System.Windows.Media;
+using NAudio.Wave;
+using NAudio.Wave.SampleProviders;
 
 namespace PokeMatch.WPF.Services
 {
-    /// <summary>
-    /// Quản lý phát nhạc nền (BGM) lặp và Sound Pool cho hiệu ứng âm thanh (SFX)
-    /// sử dụng <see cref="MediaPlayer"/>.
-    /// </summary>
     public sealed class AudioService : IDisposable
     {
-        private const int DefaultPoolSizePerSound = 4;
+        private const int SfxSampleRate = 44100;
+        private const int SfxChannels = 2;
 
         private readonly MediaPlayer _bgmPlayer;
-        private readonly Dictionary<string, SfxChannelPool> _sfxPools = new(StringComparer.OrdinalIgnoreCase);
+
+        private readonly Dictionary<string, CachedSound> _sfxCache =
+            new(StringComparer.OrdinalIgnoreCase);
+
+        private readonly object _sfxCacheLock = new();
+
         private readonly string _audioBaseDirectory;
+
+        // Bộ trộn SFX dùng chung
+        private readonly MixingSampleProvider _sfxMixer;
+        private readonly VolumeSampleProvider _sfxVolumeProvider;
+
+        // Bộ trộn Music Preview riêng
+        private readonly MixingSampleProvider _musicPreviewMixer;
+        private readonly VolumeSampleProvider _musicPreviewVolumeProvider;
+
+        // Cache Music Preview
+        private CachedSound? _musicPreviewSound;
+
+        // Thiết bị phát SFX dùng chung
+        private WaveOutEvent? _sfxOutput;
+        private WaveOutEvent? _musicPreviewOutput;
 
         private double _musicVolume = 0.7;
         private double _sfxVolume = 0.7;
+
         private bool _isMuted;
         private bool _isBgmLooping = true;
-        private string? _currentBgmPath;
+        private bool _bgmReady;
+        private bool _pendingBgmPlay;
         private bool _disposed;
 
-        /// <summary>Âm lượng nhạc nền (0.0 đến 1.0).</summary>
+        private string? _currentBgmPath;
+
         public double MusicVolume
         {
             get => _musicVolume;
@@ -33,10 +56,10 @@ namespace PokeMatch.WPF.Services
             {
                 _musicVolume = Math.Clamp(value, 0.0, 1.0);
                 UpdateBgmVolume();
+                UpdateMusicPreviewVolume();
             }
         }
 
-        /// <summary>Âm lượng hiệu ứng âm thanh (0.0 đến 1.0).</summary>
         public double SfxVolume
         {
             get => _sfxVolume;
@@ -47,7 +70,6 @@ namespace PokeMatch.WPF.Services
             }
         }
 
-        /// <summary>Tắt/bật toàn bộ âm thanh.</summary>
         public bool IsMuted
         {
             get => _isMuted;
@@ -55,6 +77,7 @@ namespace PokeMatch.WPF.Services
             {
                 _isMuted = value;
                 UpdateBgmVolume();
+                UpdateMusicPreviewVolume();
                 UpdateAllSfxVolumes();
             }
         }
@@ -62,74 +85,195 @@ namespace PokeMatch.WPF.Services
         public AudioService(string? audioBaseDirectory = null)
         {
             _audioBaseDirectory = audioBaseDirectory
-                ?? Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "Audio");
+                ?? Path.Combine(
+                    AppDomain.CurrentDomain.BaseDirectory,
+                    "Assets",
+                    "Audio"
+                );
 
+            // Khởi tạo bộ phát nhạc nền
             _bgmPlayer = new MediaPlayer();
+
             _bgmPlayer.MediaEnded += OnBgmMediaEnded;
+            _bgmPlayer.MediaOpened += OnBgmMediaOpened;
             _bgmPlayer.MediaFailed += OnMediaFailed;
+
             UpdateBgmVolume();
+
+            // Khởi tạo bộ trộn SFX
+            var sfxFormat = WaveFormat.CreateIeeeFloatWaveFormat(
+                SfxSampleRate,
+                SfxChannels
+            );
+
+            _sfxMixer = new MixingSampleProvider(sfxFormat)
+            {
+                ReadFully = true
+            };
+
+            _sfxVolumeProvider = new VolumeSampleProvider(_sfxMixer)
+            {
+                Volume = (float)GetEffectiveSfxVolume()
+            };
+
+            // Khởi tạo bộ trộn Music Preview
+            _musicPreviewMixer = new MixingSampleProvider(sfxFormat)
+            {
+                ReadFully = true
+            };
+
+            _musicPreviewVolumeProvider = new VolumeSampleProvider(_musicPreviewMixer)
+            {
+                Volume = (float)GetEffectiveMusicVolume()
+            };
+
+            // Giữ thiết bị phát SFX hoạt động liên tục
+            InitializeSfxOutput();
+            InitializeMusicPreviewOutput();
         }
 
-        // ---------- Điều chỉnh âm lượng theo thang 0-100 (khớp với MenuViewModel) ----------
+        private void InitializeSfxOutput()
+        {
+            try
+            {
+                _sfxOutput = new WaveOutEvent
+                {
+                    DesiredLatency = 100,
+                    NumberOfBuffers = 3
+                };
 
-        public void SetMusicVolumePercent(double percent) => MusicVolume = percent / 100.0;
+                _sfxOutput.Init(_sfxVolumeProvider);
+                _sfxOutput.Play();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine(
+                    $"[AudioService] SFX output initialization failed: {ex.Message}"
+                );
 
-        public void SetSfxVolumePercent(double percent) => SfxVolume = percent / 100.0;
+                _sfxOutput?.Dispose();
+                _sfxOutput = null;
+            }
+        }
+        private void InitializeMusicPreviewOutput()
+        {
+            try
+            {
+                _musicPreviewOutput = new WaveOutEvent
+                {
+                    DesiredLatency = 100,
+                    NumberOfBuffers = 3
+                };
 
-        // ---------- Nhạc nền (BGM) ----------
+                _musicPreviewOutput.Init(_musicPreviewVolumeProvider);
+                _musicPreviewOutput.Play();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine(
+                    $"[AudioService] Music preview initialization failed: {ex.Message}"
+                );
 
-        /// <summary>
-        /// Phát nhạc nền từ đường dẫn tương đối trong Assets/Audio hoặc đường dẫn tuyệt đối.
-        /// Nếu file chưa tồn tại, hàm bỏ qua an toàn để không làm crash ứng dụng.
-        /// </summary>
+                _musicPreviewOutput?.Dispose();
+                _musicPreviewOutput = null;
+            }
+        }
+
+        public void SetMusicVolumePercent(double percent)
+        {
+            MusicVolume = percent / 100.0;
+        }
+
+        public void SetSfxVolumePercent(double percent)
+        {
+            SfxVolume = percent / 100.0;
+        }
+
+        // =========================
+        // BGM
+        // =========================
+
         public void PlayBgm(string filePath, bool loop = true)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (string.IsNullOrWhiteSpace(filePath)) return;
+
+            if (string.IsNullOrWhiteSpace(filePath))
+                return;
 
             string? resolvedPath = ResolveAudioPath(filePath);
-            if (resolvedPath == null) return;
+
+            if (resolvedPath == null)
+                return;
 
             RunOnUiThread(() =>
             {
-                if (_disposed) return;
+                if (_disposed)
+                    return;
+
                 _isBgmLooping = loop;
 
-                if (string.Equals(_currentBgmPath, resolvedPath, StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(
+                    _currentBgmPath,
+                    resolvedPath,
+                    StringComparison.OrdinalIgnoreCase))
                 {
-                    _bgmPlayer.Position = TimeSpan.Zero;
-                    _bgmPlayer.Play();
+                    if (_bgmReady)
+                    {
+                        _bgmPlayer.Position = TimeSpan.Zero;
+                        _bgmPlayer.Play();
+                    }
+                    else
+                    {
+                        _pendingBgmPlay = true;
+                    }
+
                     return;
                 }
 
+                _bgmPlayer.Stop();
+                _bgmPlayer.Close();
+
                 _currentBgmPath = resolvedPath;
-                _bgmPlayer.Open(new Uri(resolvedPath, UriKind.Absolute));
+                _bgmReady = false;
+                _pendingBgmPlay = true;
+
+                _bgmPlayer.Open(
+                    new Uri(resolvedPath, UriKind.Absolute)
+                );
+
                 UpdateBgmVolume();
-                _bgmPlayer.Play();
             });
         }
 
         public void PauseBgm()
         {
-            if (_disposed) return;
+            if (_disposed)
+                return;
+
             RunOnUiThread(() =>
             {
-                if (!_disposed) _bgmPlayer.Pause();
+                if (!_disposed)
+                    _bgmPlayer.Pause();
             });
         }
 
         public void ResumeBgm()
         {
-            if (_disposed || _currentBgmPath == null) return;
+            if (_disposed || _currentBgmPath == null)
+                return;
+
             RunOnUiThread(() =>
             {
-                if (!_disposed) _bgmPlayer.Play();
+                if (!_disposed && _bgmReady)
+                    _bgmPlayer.Play();
             });
         }
 
         public void StopBgm()
         {
-            if (_disposed) return;
+            if (_disposed)
+                return;
+
             RunOnUiThread(() =>
             {
                 if (!_disposed)
@@ -140,75 +284,25 @@ namespace PokeMatch.WPF.Services
             });
         }
 
-        // ---------- Hiệu ứng âm thanh (SFX Sound Pool) ----------
-
-        /// <summary>
-        /// Nạp trước một hiệu ứng vào Sound Pool với số lượng player cố định để phát không độ trễ.
-        /// </summary>
-        public void PreloadSfx(string key, string filePath, int poolSize = DefaultPoolSizePerSound)
+        private void OnBgmMediaOpened(object? sender, EventArgs e)
         {
-            ObjectDisposedException.ThrowIf(_disposed, this);
-            if (string.IsNullOrWhiteSpace(key) || string.IsNullOrWhiteSpace(filePath)) return;
+            _bgmReady = true;
 
-            string? resolvedPath = ResolveAudioPath(filePath);
-            if (resolvedPath == null) return;
-
-            RunOnUiThread(() =>
+            if (_pendingBgmPlay && !_disposed)
             {
-                if (_disposed) return;
-                GetOrCreatePool(key, resolvedPath, Math.Max(1, poolSize));
-            });
-        }
-
-        /// <summary>
-        /// Phát SFX theo key đã preload hoặc đường dẫn file. Tái sử dụng player trong pool theo vòng tròn (round-robin).
-        /// </summary>
-        public void PlaySfx(string keyOrFilePath)
-        {
-            if (_disposed || string.IsNullOrWhiteSpace(keyOrFilePath)) return;
-            if (_isMuted || _sfxVolume <= 0.0) return;
-
-            RunOnUiThread(() =>
-            {
-                if (_disposed) return;
-
-                if (!_sfxPools.TryGetValue(keyOrFilePath, out var pool))
-                {
-                    string? resolvedPath = ResolveAudioPath(keyOrFilePath);
-                    if (resolvedPath == null) return;
-                    pool = GetOrCreatePool(keyOrFilePath, resolvedPath, DefaultPoolSizePerSound);
-                }
-
-                pool.PlayNext(_isMuted ? 0.0 : _sfxVolume);
-            });
-        }
-
-        // ---------- Quản lý tài nguyên & Helpers ----------
-
-        private SfxChannelPool GetOrCreatePool(string key, string resolvedPath, int poolSize)
-        {
-            if (_sfxPools.TryGetValue(key, out var existing))
-            {
-                return existing;
+                _pendingBgmPlay = false;
+                UpdateBgmVolume();
+                _bgmPlayer.Play();
             }
-
-            var pool = new SfxChannelPool(new Uri(resolvedPath, UriKind.Absolute), poolSize, OnMediaFailed);
-            _sfxPools[key] = pool;
-            return pool;
         }
 
-        private string? ResolveAudioPath(string filePath)
+        private void OnBgmMediaEnded(object? sender, EventArgs e)
         {
-            if (Path.IsPathRooted(filePath))
-            {
-                return File.Exists(filePath) ? filePath : null;
-            }
+            if (_disposed || !_isBgmLooping)
+                return;
 
-            string candidate = Path.Combine(_audioBaseDirectory, filePath);
-            if (File.Exists(candidate)) return candidate;
-
-            string baseRelative = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, filePath);
-            return File.Exists(baseRelative) ? baseRelative : null;
+            _bgmPlayer.Position = TimeSpan.Zero;
+            _bgmPlayer.Play();
         }
 
         private void UpdateBgmVolume()
@@ -217,135 +311,372 @@ namespace PokeMatch.WPF.Services
             {
                 if (!_disposed)
                 {
-                    _bgmPlayer.Volume = _isMuted ? 0.0 : _musicVolume;
+                    _bgmPlayer.Volume = _isMuted
+                        ? 0.0
+                        : _musicVolume;
                 }
             });
+        }
+
+        // =========================
+        // MUSIC PREVIEW
+        // =========================
+
+        public void PreloadMusicPreview(string filePath)
+        {
+            if (_disposed || string.IsNullOrWhiteSpace(filePath))
+                return;
+
+            string? resolvedPath = ResolveAudioPath(filePath);
+
+            if (resolvedPath == null)
+                return;
+
+            try
+            {
+                _musicPreviewSound = LoadCachedSound(resolvedPath);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine(
+                    $"[AudioService] Music preview preload failed: {ex.Message}"
+                );
+            }
+        }
+
+        public void PreviewMusic()
+        {
+            if (_disposed || _isMuted || _musicVolume <= 0.0)
+                return;
+
+            if (_musicPreviewSound == null)
+                return;
+
+            var voice = new CachedSoundSampleProvider(_musicPreviewSound);
+
+            _musicPreviewMixer.AddMixerInput(voice);
+        }
+
+        private double GetEffectiveMusicVolume()
+        {
+            return _isMuted ? 0.0 : _musicVolume;
+        }
+
+        private void UpdateMusicPreviewVolume()
+        {
+            _musicPreviewVolumeProvider.Volume =
+                (float)GetEffectiveMusicVolume();
+        }
+
+        // =========================
+        // SFX
+        // =========================
+
+        public void PreloadSfx(
+            string key,
+            string filePath,
+            int poolSize = 4)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+
+            if (string.IsNullOrWhiteSpace(key) ||
+                string.IsNullOrWhiteSpace(filePath))
+                return;
+
+            string? resolvedPath = ResolveAudioPath(filePath);
+
+            if (resolvedPath == null)
+                return;
+
+            lock (_sfxCacheLock)
+            {
+                if (_sfxCache.ContainsKey(key))
+                    return;
+
+                try
+                {
+                    _sfxCache[key] = LoadCachedSound(resolvedPath);
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine(
+                        $"[AudioService] Preload failed ({key}): {ex.Message}"
+                    );
+                }
+            }
+        }
+
+        public void PlaySfx(string keyOrFilePath)
+        {
+            if (_disposed ||
+                string.IsNullOrWhiteSpace(keyOrFilePath))
+                return;
+
+            if (_isMuted || _sfxVolume <= 0.0)
+                return;
+
+            if (_sfxOutput == null)
+                InitializeSfxOutput();
+
+            if (_sfxOutput == null)
+                return;
+
+            CachedSound? sound;
+
+            lock (_sfxCacheLock)
+            {
+                if (!_sfxCache.TryGetValue(
+                    keyOrFilePath,
+                    out sound))
+                {
+                    string? resolvedPath =
+                        ResolveAudioPath(keyOrFilePath);
+
+                    if (resolvedPath == null)
+                        return;
+
+                    try
+                    {
+                        sound = LoadCachedSound(resolvedPath);
+                        _sfxCache[keyOrFilePath] = sound;
+                    }
+                    catch (Exception ex)
+                    {
+                        System.Diagnostics.Debug.WriteLine(
+                            $"[AudioService] Load SFX failed: {ex.Message}"
+                        );
+
+                        return;
+                    }
+                }
+            }
+
+            if (sound == null)
+                return;
+
+            // Mỗi lần phát tạo một luồng riêng.
+            // Vì vậy nhiều SFX có thể phát chồng lên nhau.
+            var voice = new CachedSoundSampleProvider(sound);
+
+            _sfxMixer.AddMixerInput(voice);
+        }
+
+        private CachedSound LoadCachedSound(string filePath)
+        {
+            using var reader = new AudioFileReader(filePath);
+
+            ISampleProvider provider = reader;
+
+            // Chuyển âm thanh mono thành stereo
+            if (provider.WaveFormat.Channels == 1)
+            {
+                provider = new MonoToStereoSampleProvider(provider);
+            }
+            else if (provider.WaveFormat.Channels != 2)
+            {
+                throw new NotSupportedException(
+                    "SFX chỉ hỗ trợ file âm thanh mono hoặc stereo."
+                );
+            }
+
+            // Đưa tất cả âm thanh về cùng sample rate
+            if (provider.WaveFormat.SampleRate != SfxSampleRate)
+            {
+                provider = new WdlResamplingSampleProvider(
+                    provider,
+                    SfxSampleRate
+                );
+            }
+
+            var samples = new List<float>();
+            var buffer = new float[4096];
+
+            int read;
+
+            while ((read = provider.Read(
+                buffer,
+                0,
+                buffer.Length)) > 0)
+            {
+                for (int i = 0; i < read; i++)
+                {
+                    samples.Add(buffer[i]);
+                }
+            }
+
+            return new CachedSound(
+                samples.ToArray(),
+                WaveFormat.CreateIeeeFloatWaveFormat(
+                    SfxSampleRate,
+                    SfxChannels
+                )
+            );
+        }
+
+        private double GetEffectiveSfxVolume()
+        {
+            return _isMuted ? 0.0 : _sfxVolume;
         }
 
         private void UpdateAllSfxVolumes()
         {
-            double effectiveVolume = _isMuted ? 0.0 : _sfxVolume;
-            RunOnUiThread(() =>
+            _sfxVolumeProvider.Volume =
+                (float)GetEffectiveSfxVolume();
+        }
+
+        // =========================
+        // AUDIO PATH
+        // =========================
+
+        private string? ResolveAudioPath(string filePath)
+        {
+            if (Path.IsPathRooted(filePath))
             {
-                if (_disposed) return;
-                foreach (var pool in _sfxPools.Values)
-                {
-                    pool.SetVolume(effectiveVolume);
-                }
-            });
-        }
+                return File.Exists(filePath)
+                    ? filePath
+                    : null;
+            }
 
-        private void OnBgmMediaEnded(object? sender, EventArgs e)
-        {
-            if (_disposed || !_isBgmLooping) return;
-            _bgmPlayer.Position = TimeSpan.Zero;
-            _bgmPlayer.Play();
-        }
+            string candidate = Path.Combine(
+                _audioBaseDirectory,
+                filePath
+            );
 
-        private static void OnMediaFailed(object? sender, ExceptionEventArgs e)
-        {
-            // Bỏ qua lỗi giải mã media để tránh crash game loop khi file âm thanh bị lỗi.
-            System.Diagnostics.Debug.WriteLine($"[AudioService] MediaFailed: {e.ErrorException?.Message}");
+            if (File.Exists(candidate))
+                return candidate;
+
+            string baseRelative = Path.Combine(
+                AppDomain.CurrentDomain.BaseDirectory,
+                filePath
+            );
+
+            return File.Exists(baseRelative)
+                ? baseRelative
+                : null;
         }
 
         private static void RunOnUiThread(Action action)
         {
             var dispatcher = Application.Current?.Dispatcher;
+
             if (dispatcher == null || dispatcher.CheckAccess())
-            {
                 action();
-            }
             else
-            {
                 dispatcher.Invoke(action);
-            }
         }
+
+        private static void OnMediaFailed(
+            object? sender,
+            ExceptionEventArgs e)
+        {
+            System.Diagnostics.Debug.WriteLine(
+                $"[AudioService] MediaFailed: {e.ErrorException?.Message}"
+            );
+        }
+
+        // =========================
+        // DISPOSE
+        // =========================
 
         public void Dispose()
         {
-            if (_disposed) return;
+            if (_disposed)
+                return;
+
             _disposed = true;
 
             void Cleanup()
             {
+                _musicPreviewOutput?.Stop();
+                _musicPreviewOutput?.Dispose();
+                _musicPreviewOutput = null;
+
+                _musicPreviewSound = null;
+
+                _bgmPlayer.MediaOpened -= OnBgmMediaOpened;
                 _bgmPlayer.MediaEnded -= OnBgmMediaEnded;
                 _bgmPlayer.MediaFailed -= OnMediaFailed;
+
                 _bgmPlayer.Stop();
                 _bgmPlayer.Close();
 
-                foreach (var pool in _sfxPools.Values)
+                _sfxOutput?.Stop();
+                _sfxOutput?.Dispose();
+                _sfxOutput = null;
+
+                lock (_sfxCacheLock)
                 {
-                    pool.Dispose();
+                    _sfxCache.Clear();
                 }
-                _sfxPools.Clear();
             }
 
             var dispatcher = Application.Current?.Dispatcher;
+
             if (dispatcher == null || dispatcher.CheckAccess())
-            {
                 Cleanup();
-            }
             else
-            {
                 dispatcher.Invoke(Cleanup);
+        }
+
+        // =========================
+        // CACHED SOUND
+        // =========================
+
+        private sealed class CachedSound
+        {
+            public float[] AudioData { get; }
+            public WaveFormat WaveFormat { get; }
+
+            public CachedSound(
+                float[] audioData,
+                WaveFormat waveFormat)
+            {
+                AudioData = audioData;
+                WaveFormat = waveFormat;
             }
         }
 
-        /// <summary>
-        /// Pool các <see cref="MediaPlayer"/> cho một âm thanh SFX cụ thể,
-        /// tránh việc cấp phát mới liên tục và không cắt ngang tiếng đang phát.
-        /// </summary>
-        private sealed class SfxChannelPool : IDisposable
+        private sealed class CachedSoundSampleProvider : ISampleProvider
         {
-            private readonly List<MediaPlayer> _players;
-            private readonly EventHandler<ExceptionEventArgs> _failedHandler;
-            private int _nextIndex;
+            private readonly CachedSound _sound;
+            private long _position;
 
-            public SfxChannelPool(Uri sourceUri, int poolSize, EventHandler<ExceptionEventArgs> failedHandler)
+            public WaveFormat WaveFormat => _sound.WaveFormat;
+
+            public CachedSoundSampleProvider(CachedSound sound)
             {
-                _failedHandler = failedHandler;
-                _players = new List<MediaPlayer>(poolSize);
-
-                for (int i = 0; i < poolSize; i++)
-                {
-                    var player = new MediaPlayer();
-                    player.MediaFailed += _failedHandler;
-                    player.Open(sourceUri);
-                    _players.Add(player);
-                }
+                _sound = sound;
+                _position = 0;
             }
 
-            public void PlayNext(double volume)
+            public int Read(
+                float[] buffer,
+                int offset,
+                int count)
             {
-                if (_players.Count == 0) return;
+                long available =
+                    _sound.AudioData.Length - _position;
 
-                var player = _players[_nextIndex];
-                _nextIndex = (_nextIndex + 1) % _players.Count;
+                if (available <= 0)
+                    return 0;
 
-                player.Volume = volume;
-                player.Position = TimeSpan.Zero;
-                player.Play();
-            }
+                int samplesToCopy = (int)Math.Min(
+                    available,
+                    count
+                );
 
-            public void SetVolume(double volume)
-            {
-                foreach (var player in _players)
-                {
-                    player.Volume = volume;
-                }
-            }
+                Array.Copy(
+                    _sound.AudioData,
+                    _position,
+                    buffer,
+                    offset,
+                    samplesToCopy
+                );
 
-            public void Dispose()
-            {
-                foreach (var player in _players)
-                {
-                    player.MediaFailed -= _failedHandler;
-                    player.Stop();
-                    player.Close();
-                }
-                _players.Clear();
+                _position += samplesToCopy;
+
+                return samplesToCopy;
             }
         }
     }
 }
-

@@ -5,10 +5,11 @@ using PokeMatch.WPF.Services;
 
 namespace PokeMatch.WPF.ViewModels
 {
-    public partial class MainViewModel : ObservableObject
+    public partial class MainViewModel : ObservableObject, IDisposable
     {
         private readonly IGameSaveService _saveService;
         private readonly AudioService _audioService;
+        public AudioService AudioService => _audioService;
 
         [ObservableProperty]
         private ObservableObject _currentView = null!;
@@ -63,6 +64,7 @@ namespace PokeMatch.WPF.ViewModels
         {
             _saveService = saveService ?? new GameSaveService();
             _audioService = new AudioService();
+            AudioService.PreloadMusicPreview("BGM/match.wav");
 
             // Giữ một instance SettingsMenuViewModel để không bị reset âm lượng/độ sáng khi đóng mở lại
             var settingsService = new SettingsService();
@@ -139,11 +141,17 @@ namespace PokeMatch.WPF.ViewModels
 
             DetachCurrentView(disposeGamePlay: true);
 
-            var options = new GamePlayOptions
+            var savedDifficulty = saveData.Difficulty.Replace(" ", "").Trim();
+
+            if (!Enum.TryParse<GameDifficulty>(savedDifficulty, ignoreCase: true, out var difficulty))
             {
-                Rows = saveData.Rows,
-                Columns = saveData.Columns
-            };
+                difficulty = GameDifficulty.Easy;
+            }
+
+            var options = GamePlayOptions.CreateForDifficulty(
+                difficulty,
+                saveData.Rows,
+                saveData.Columns);
             var gamePlayViewModel = new GamePlayViewModel(
                 options: options,
                 saveService: _saveService,
@@ -175,6 +183,15 @@ namespace PokeMatch.WPF.ViewModels
             IsSettingsOpen = false;
         }
 
+        // Đóng màn hình chọn độ khó khi nhấn ESC.
+        public void CloseDifficultyMenuByEscape()
+        {
+            if (IsDifficultyMenuOpen)
+            {
+                CloseDifficultyMenu();
+            }
+        }
+
         // Hủy đăng ký sự kiện màn hình hiện tại.
         private void DetachCurrentView(bool disposeGamePlay = false)
         {
@@ -194,6 +211,11 @@ namespace PokeMatch.WPF.ViewModels
                     gamePlayViewModel.Dispose();
                 }
             }
+        }
+        public void Dispose()
+        {
+            DetachCurrentView(disposeGamePlay: true);
+            _audioService.Dispose();
         }
     }
 }

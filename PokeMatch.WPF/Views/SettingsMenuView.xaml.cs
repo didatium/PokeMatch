@@ -1,6 +1,7 @@
 ﻿using PokeMatch.WPF.ViewModels;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 
 namespace PokeMatch.WPF.Views
 {
@@ -10,14 +11,23 @@ namespace PokeMatch.WPF.Views
         {
             InitializeComponent();
 
-            SoundEffectsSlider.AddHandler(
-                Thumb.DragCompletedEvent,
-                new DragCompletedEventHandler(SoundEffectsSlider_DragCompleted)
-            );
+            SoundEffectsSlider.PreviewMouseLeftButtonUp +=
+                SoundEffectsSlider_PreviewMouseLeftButtonUp;
+            MusicSlider.PreviewMouseLeftButtonUp +=
+                MusicSlider_PreviewMouseLeftButtonUp;
         }
-        private void SoundEffectsSlider_DragCompleted(
+        private void MusicSlider_PreviewMouseLeftButtonUp(
             object sender,
-            DragCompletedEventArgs e)
+            MouseButtonEventArgs e)
+        {
+            if (DataContext is SettingsMenuViewModel viewModel)
+            {
+                viewModel.PreviewMusic();
+            }
+        }
+        private void SoundEffectsSlider_PreviewMouseLeftButtonUp(
+            object sender,
+            System.Windows.Input.MouseButtonEventArgs e)
         {
             if (DataContext is SettingsMenuViewModel viewModel)
             {

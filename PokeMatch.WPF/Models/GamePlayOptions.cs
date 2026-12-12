@@ -45,34 +45,64 @@ namespace PokeMatch.WPF.Models
         public TimeSpan LevelTransitionDelay { get; init; } = TimeSpan.FromMilliseconds(1500);
 
 
-        public static GamePlayOptions CreateForDifficulty(GameDifficulty difficulty)
+
+        public static GamePlayOptions CreateForDifficulty(
+            GameDifficulty difficulty,
+            int? rows = null,
+            int? columns = null)
         {
-            return difficulty switch
+            var options = difficulty switch
             {
                 GameDifficulty.Easy => new GamePlayOptions
                 {
                     Rows = 6,
                     Columns = 12,
-                    TimeLimitSeconds = 120
+                    TimeLimitSeconds = 180
                 },
 
                 GameDifficulty.Medium => new GamePlayOptions
                 {
                     Rows = 9,
                     Columns = 16,
-                    TimeLimitSeconds = 180
+                    TimeLimitSeconds = 300
                 },
 
-                GameDifficulty.Hard or GameDifficulty.AsianMode => new GamePlayOptions
+                GameDifficulty.Hard => new GamePlayOptions
                 {
                     Rows = 15,
                     Columns = 20,
-                    TimeLimitSeconds = 360
+                    TimeLimitSeconds = 600
+                },
+
+                GameDifficulty.AsianMode => new GamePlayOptions
+                {
+                    Rows = 15,
+                    Columns = 20,
+                    TimeLimitSeconds = 600,
+                    MaxLevel = int.MaxValue
                 },
 
                 _ => throw new ArgumentOutOfRangeException(nameof(difficulty))
             };
+
+            return new GamePlayOptions
+            {
+                Rows = rows ?? options.Rows,
+                Columns = columns ?? options.Columns,
+                TypeCount = options.TypeCount,
+                MaxLevel = options.MaxLevel,
+                TimeLimitSeconds = options.TimeLimitSeconds,
+                Lives = options.Lives,
+                ScorePerMatch = options.ScorePerMatch,
+                TimeBonusPerSecond = options.TimeBonusPerSecond,
+                StalemateCostsHeart = options.StalemateCostsHeart,
+                RemoveDelay = options.RemoveDelay,
+                ExplosionDuration = options.ExplosionDuration,
+                StatusDuration = options.StatusDuration,
+                LevelTransitionDelay = options.LevelTransitionDelay
+            };
         }
+
 
     }
 
