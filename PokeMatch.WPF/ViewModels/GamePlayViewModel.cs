@@ -44,6 +44,8 @@ namespace PokeMatch.WPF.ViewModels
         private bool _isHintActive;
         private TileViewModel? _hintedFirst;
         private TileViewModel? _hintedSecond;
+        private int _hintGeneration;
+        private bool _manualShufflePending;
 
         [ObservableProperty]
         private bool _isPaused;
@@ -108,7 +110,7 @@ namespace PokeMatch.WPF.ViewModels
         public string TimerText => $"{RemainingSeconds / 60:00}:{RemainingSeconds % 60:00}";
 
         /// <summary>Nhãn level trên HUD, ví dụ "LEVEL 2/3".</summary>
-        public string LevelText => $"LEVEL {Level}/{_options.MaxLevel}";
+        public string LevelText => _options.IsInfinite ? $"LEVEL {Level}/∞" : $"LEVEL {Level}/{_options.MaxLevel}";
 
         /// <summary>Nút Hint hiển thị số lượt còn lại.</summary>
         public string HintButtonText => $"HINT({RemainingHints})";
@@ -234,7 +236,7 @@ namespace PokeMatch.WPF.ViewModels
             CancelPending();
             HideStatus();
 
-            Level = Math.Clamp(save.Level, 1, _options.MaxLevel);
+            Level = _options.IsInfinite ? Math.Max(1, save.Level) : Math.Clamp(save.Level, 1, _options.MaxLevel);
             _rule = LevelRules.ForLevel(Level);
             Score = save.Score;
             _levelStartScore = Math.Clamp(save.LevelStartScore, 0, save.Score);
@@ -379,6 +381,7 @@ namespace PokeMatch.WPF.ViewModels
             {
                 _isHintActive = false;
                 _hintedFirst = _hintedSecond = null;
+                _hintGeneration++;
             }
 
             a.BeginExplosion();
@@ -451,7 +454,7 @@ namespace PokeMatch.WPF.ViewModels
             Score += RemainingSeconds * _options.TimeBonusPerSecond;
             LevelCleared?.Invoke(Level);
 
-            if (Level >= _options.MaxLevel)
+            if (!_options.IsInfinite && Level >= _options.MaxLevel)
             {
                 EndGame(won: true);
                 return;
@@ -586,6 +589,8 @@ namespace PokeMatch.WPF.ViewModels
             }
             _pending.Clear();
             _isResolving = false;
+            _manualShufflePending = false;
+            _hintGeneration++;
         }
 
         // ---------- Pause / điều hướng ----------
@@ -594,13 +599,14 @@ namespace PokeMatch.WPF.ViewModels
         private void Pause()
         {
             IsPaused = true;
-            SaveProgress();
+            if (!_manualShufflePending) SaveProgress();
         }
 
         [RelayCommand]
         private void Resume()
         {
             IsPaused = false;
+            ContinuePendingManualShuffle();
         }
 
         [RelayCommand]
@@ -609,8 +615,9 @@ namespace PokeMatch.WPF.ViewModels
             IsPaused = !IsPaused;
             if (IsPaused)
             {
-                SaveProgress();
+                if (!_manualShufflePending) SaveProgress();
             }
+            else ContinuePendingManualShuffle();
         }
 
         [RelayCommand]
@@ -631,12 +638,14 @@ namespace PokeMatch.WPF.ViewModels
 
             RemainingHints--;
             _isHintActive = true;
+            int hintGeneration = ++_hintGeneration;
             _hintedFirst = GetTile(move.First.Y, move.First.X);
             _hintedSecond = GetTile(move.Second.Y, move.Second.X);
             HintShown?.Invoke(_hintedFirst, _hintedSecond);
             SaveProgress();
             Schedule(TimeSpan.FromSeconds(2.5), () =>
             {
+                if (hintGeneration != _hintGeneration) return;
                 _isHintActive = false;
                 _hintedFirst = _hintedSecond = null;
             });
@@ -653,17 +662,36 @@ namespace PokeMatch.WPF.ViewModels
             _firstSelected?.SetSelected(false);
             _firstSelected = null;
             RemainingShuffles--;
+            _manualShufflePending = true;
             ShowStatus("SHUFFLE!", _options.StatusDuration);
             BoardShuffleStarting?.Invoke();
-            Schedule(TimeSpan.FromMilliseconds(200), () =>
+            ScheduleManualShuffleCompletion();
+        }
+
+        private void ScheduleManualShuffleCompletion() =>
+            Schedule(TimeSpan.FromMilliseconds(200), CompleteManualShuffle);
+
+        private void ContinuePendingManualShuffle()
+        {
+            if (_manualShufflePending && !IsPaused) ScheduleManualShuffleCompletion();
+        }
+
+        private void CompleteManualShuffle()
+        {
+            if (!_manualShufflePending || IsPaused) return;
+            if (_isDisposed || State != GameState.Playing)
             {
-                if (_isDisposed || State != GameState.Playing) { _isResolving = false; return; }
-                BoardGenerator.ShuffleRemaining(Board, _random, _rule);
-                foreach (var tile in Tiles) tile.Refresh();
+                _manualShufflePending = false;
                 _isResolving = false;
-                BoardShuffled?.Invoke();
-                SaveProgress();
-            });
+                return;
+            }
+
+            _manualShufflePending = false;
+            BoardGenerator.ShuffleRemaining(Board, _random, _rule);
+            foreach (var tile in Tiles) tile.Refresh();
+            _isResolving = false;
+            BoardShuffled?.Invoke();
+            SaveProgress();
         }
 
         [RelayCommand]
