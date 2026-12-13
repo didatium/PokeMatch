@@ -53,7 +53,10 @@ namespace PokeMatch.WPF.ViewModels
             _audioService.SetSfxVolumePercent(value);
             SaveSettings();
         }
-
+        public void PreviewMusic()
+        {
+            _audioService.PreviewMusic();
+        }
         public void PreviewSoundEffect()
         {
             _audioService.PlaySfx("SFX/match.wav");

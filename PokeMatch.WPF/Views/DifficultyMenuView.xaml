@@ -52,7 +52,7 @@
                                 Command="{Binding SelectDifficultyCommand}"
                                 CommandParameter="{x:Static models:GameDifficulty.Easy}"/>
 
-                        <Button Content="NORMAL"
+                        <Button Content="MEDIUM"
                                 Style="{StaticResource PixelMenuButton}"
                                 Margin="0,7"
                                 Command="{Binding SelectDifficultyCommand}"

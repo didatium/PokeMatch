@@ -58,7 +58,6 @@ namespace PokeMatch.WPF.Views
             DetachViewModel();
             ConnectorCanvas.ClearEffects();
 
-            _audio?.Dispose();
             _audio = null;
 
             DetachWindowKeyHandler();
@@ -66,7 +65,11 @@ namespace PokeMatch.WPF.Views
 
         private void InitializeAudio()
         {
-            _audio ??= new AudioService();
+            if (Window.GetWindow(this)?.DataContext is not MainViewModel mainViewModel)
+                return;
+
+            _audio = mainViewModel.AudioService;
+
             _audio.PreloadSfx(GameSfx.Match, GameSfx.Match);
             _audio.PreloadSfx(GameSfx.Fail, GameSfx.Fail);
             _audio.PreloadSfx(GameSfx.Explosion, GameSfx.Explosion);

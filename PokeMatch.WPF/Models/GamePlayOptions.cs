@@ -48,16 +48,20 @@ namespace PokeMatch.WPF.Models
         public TimeSpan LevelTransitionDelay { get; init; } = TimeSpan.FromMilliseconds(1500);
 
 
-        public static GamePlayOptions CreateForDifficulty(GameDifficulty difficulty)
+
+        public static GamePlayOptions CreateForDifficulty(
+            GameDifficulty difficulty,
+            int? rows = null,
+            int? columns = null)
         {
-            return difficulty switch
+            var options = difficulty switch
             {
                 GameDifficulty.Easy => new GamePlayOptions
                 {
                     Rows = 6,
                     Columns = 12,
                     TypeCount = 10,
-                    TimeLimitSeconds = 120
+                    TimeLimitSeconds = 180
                 },
 
                 GameDifficulty.Medium => new GamePlayOptions
@@ -65,7 +69,7 @@ namespace PokeMatch.WPF.Models
                     Rows = 9,
                     Columns = 16,
                     TypeCount = 16,
-                    TimeLimitSeconds = 180
+                    TimeLimitSeconds = 300
                 },
 
                 GameDifficulty.Hard => new GamePlayOptions
@@ -73,7 +77,7 @@ namespace PokeMatch.WPF.Models
                     Rows = 15,
                     Columns = 20,
                     TypeCount = 22,
-                    TimeLimitSeconds = 360
+                    TimeLimitSeconds = 420
                 },
 
                 GameDifficulty.AsianMode => new GamePlayOptions
@@ -82,13 +86,31 @@ namespace PokeMatch.WPF.Models
                     Columns = 20,
                     TypeCount = 36,
                     MaxLevel = int.MaxValue,
-                    TimeLimitSeconds = 360,
+                    TimeLimitSeconds = 600,
                     IsInfinite = true
                 },
 
                 _ => throw new ArgumentOutOfRangeException(nameof(difficulty))
             };
+
+            return new GamePlayOptions
+            {
+                Rows = rows ?? options.Rows,
+                Columns = columns ?? options.Columns,
+                TypeCount = options.TypeCount,
+                MaxLevel = options.MaxLevel,
+                TimeLimitSeconds = options.TimeLimitSeconds,
+                Lives = options.Lives,
+                ScorePerMatch = options.ScorePerMatch,
+                TimeBonusPerSecond = options.TimeBonusPerSecond,
+                StalemateCostsHeart = options.StalemateCostsHeart,
+                RemoveDelay = options.RemoveDelay,
+                ExplosionDuration = options.ExplosionDuration,
+                StatusDuration = options.StatusDuration,
+                LevelTransitionDelay = options.LevelTransitionDelay
+            };
         }
+
 
     }
 
