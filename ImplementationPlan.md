@@ -60,29 +60,29 @@
 #### Giai đoạn 4: Mở rộng Gameplay, Độ khó & Tính năng nâng cao
 
 - **Thành viên 1 (Frontend Menu, Chọn độ khó & Settings):**
-  - [ ]  Tạo màn hình/popup chọn độ khó (*Easy*, *Medium*, *Hard*, *Asian Mode*) khi bấm **New Game** trước khi vào màn chơi.
-  - [ ]  Giữ tỉ lệ khung hình **Aspect Ratio 16:9** cho toàn màn hình (`MainWindow` / vùng nội dung chính) khi resize hoặc chuyển chế độ hiển thị.
-  - [ ]  Nâng cấp Settings: Khi kéo thanh `Music Volume` hoặc `Sound Effects Volume`, phát âm thanh mẫu để người dùng nghe thử mức âm lượng; lưu trữ cấu hình Settings hiện tại (JSON) để khôi phục khi mở lại game.
+  - [x]  Tạo màn hình/popup chọn độ khó (*Easy*, *Medium*, *Hard*, *Asian Mode*) khi bấm **New Game** trước khi vào màn chơi.
+  - [x]  Giữ tỉ lệ khung hình **Aspect Ratio 16:9** cho toàn màn hình (`MainWindow` / vùng nội dung chính) khi resize hoặc chuyển chế độ hiển thị.
+  - [ ]  Nâng cấp Settings: Khi kéo thanh `Music Volume` hoặc `Sound Effects Volume`, phát âm thanh mẫu để người dùng nghe thử mức âm lượng; lưu trữ cấu hình Settings hiện tại (JSON) để khôi phục khi mở lại game. *(Còn TV1 sửa phần nhạc nền BGM & âm mẫu Music).*
 - **Thành viên 2 (Frontend Gameplay — `GamePlayView.xaml`):**
-  - [ ]  Xóa bỏ thẻ hiển thị trái tim sinh mệnh (`Heart1`, `Heart2`, `Heart3`) khỏi HUD trên `GamePlayView.xaml`.
-  - [ ]  Cập nhật bộ nút thao tác trên `GamePlayView.xaml`:
+  - [x]  Xóa bỏ thẻ hiển thị trái tim sinh mệnh (`Heart1`, `Heart2`, `Heart3`) khỏi HUD trên `GamePlayView.xaml`.
+  - [x]  Cập nhật bộ nút thao tác trên `GamePlayView.xaml`:
     - Thay nút **Back** (góc trên phải) thành nút **Pause** (`PauseCommand`).
     - Thay nút **Pause** (cụm dưới) thành nút **Hint** (`HintCommand`) và nút **Restart** thành nút **Shuffle** (`ShuffleCommand`).
-  - [ ]  Bind số lượt còn lại (`RemainingHints`, `RemainingShuffles`) lên giao diện 2 nút Hint/Shuffle và thiết lập XAML Trigger: khi đếm về `0`, nút tự động chuyển `IsEnabled="False"` (mờ đi và không thể click).
-  - [ ]  Thêm nút **Auto Clear** trên màn chơi, mặc định ẩn và cho phép bật/tắt (toggle hiển thị) khi nhấn phím **`D`** trên bàn phím.
+  - [x]  Bind số lượt còn lại (`RemainingHints`, `RemainingShuffles`) lên giao diện 2 nút Hint/Shuffle và thiết lập XAML Trigger: khi đếm về `0`, nút tự động chuyển `IsEnabled="False"` (mờ đi và không thể click).
+  - [x]  Thêm nút **Auto Clear** trên màn chơi, mặc định ẩn và cho phép bật/tắt (toggle hiển thị) khi nhấn phím **`D`** trên bàn phím.
 - **Thành viên 3 (Game Logic — Độ khó, Hint, Shuffle & Auto Clear):**
-  - [ ]  Xây dựng cấu hình độ khó dựa trên số loại thẻ Pokemon, kích thước bàn cờ và thời gian:
-    - **Easy:** Bàn `6x12`, thời gian `2 phút` (120s), số loại thẻ ít.
-    - **Medium:** Bàn `9x16`, thời gian `3 phút` (180s), số loại thẻ trung bình.
-    - **Hard (Khó):** Bàn `15x20`, thời gian `6 phút` (360s), số loại thẻ nhiều.
-    - **Asian Mode:** Chế độ vô tận màn chơi, áp dụng cấu hình độ khó mặc định là **Hard** (`15x20`, 6 phút).
-  - [ ]  Viết hàm `GetHint()`: Tái sử dụng `PathFinder.FindAvailableMove()` để trả về tọa độ 2 ô `(p1, p2)` của cặp hợp lệ đầu tiên tìm thấy và trừ 1 lượt Hint (`RemainingHints`).
-  - [ ]  Viết hàm `ManualShuffle()`: Gọi lại cơ chế xáo bài đảm bảo giải được (`ShuffleRemaining()`), trừ 1 lượt Shuffle (`RemainingShuffles`) và chắc chắn còn ít nhất 1 cặp ăn được sau khi xáo.
-  - [ ]  Cài đặt logic `AutoClearCommand` phục vụ nút **Auto Clear** (tự động ăn hết các cặp còn lại hoặc dọn sạch bàn để kiểm tra qua màn).
+  - [x]  Xây dựng cấu hình độ khó dựa trên số loại thẻ Pokemon, kích thước bàn cờ và thời gian:
+    - **Easy:** Bàn `6x12`, thời gian `3 phút` (180s), `12` loại thẻ.
+    - **Medium:** Bàn `9x16`, thời gian `5 phút` (300s), `36` loại thẻ.
+    - **Hard (Khó):** Bàn `10x16`, thời gian `7 phút` (420s), `60` loại thẻ.
+    - **Asian Mode:** Chế độ vô tận màn chơi (`10x20`, `10 phút` / 600s, `80` loại thẻ).
+  - [x]  Viết hàm `GetHint()`: Tái sử dụng `PathFinder.FindAvailableMove()` để trả về tọa độ 2 ô `(p1, p2)` của cặp hợp lệ đầu tiên tìm thấy và trừ 1 lượt Hint (`RemainingHints`).
+  - [x]  Viết hàm `ManualShuffle()`: Gọi lại cơ chế xáo bài đảm bảo giải được (`ShuffleRemaining()`), trừ 1 lượt Shuffle (`RemainingShuffles`) và chắc chắn còn ít nhất 1 cặp ăn được sau khi xáo.
+  - [x]  Cài đặt logic `AutoClearCommand` phục vụ nút **Auto Clear** (tự động ăn hết các cặp còn lại hoặc dọn sạch bàn để kiểm tra qua màn).
 - **Thành viên 4 (Lead — Hiệu ứng Hint/Shuffle, Âm thanh & Rà soát ViewModel):**
-  - [ ]  **Hiệu ứng Gợi ý (Hint Animation):** Nhận tọa độ 2 ô từ `GetHint()`, chạy WPF `Storyboard` làm viền 2 ô cờ đó nhấp nháy phát sáng (glow) liên tục trong 2–3 giây, kết hợp phát âm thanh ping gợi ý.
-  - [ ]  **Hiệu ứng Xáo bài (Shuffle Animation):** Khi kích hoạt Shuffle, chạy animation Fade Out toàn bộ bàn cờ (`Opacity` về `0` trong `0.2s`), xáo trộn dữ liệu bàn cờ, rồi Fade In trở lại (`Opacity` lên `1` trong `0.2s`) kèm âm thanh xáo bài.
-  - [ ]  **Rà soát `GamePlayViewModel.cs` & tích hợp:** Đảm bảo `HintCommand`, `ShuffleCommand`, `AutoClearCommand`, `RemainingHints`, `RemainingShuffles`, chọn độ khó / `Asian Mode` và lưu cấu hình Settings/Save hoạt động đồng bộ, đúng chuẩn `RelayCommand` của `CommunityToolkit.Mvvm`.
+  - [x]  **Hiệu ứng Gợi ý (Hint Animation):** Nhận tọa độ 2 ô từ `GetHint()`, chạy WPF `Storyboard` làm viền & nền 2 ô cờ đó nhấp nháy phát sáng (glow + pulse scale) liên tục trong `4 giây`, kết hợp phát âm thanh ping gợi ý.
+  - [x]  **Hiệu ứng Xáo bài (Shuffle Animation):** Khi kích hoạt Shuffle, chạy animation Fade Out toàn bộ bàn cờ (`Opacity` về `0` trong `0.2s`), xáo trộn dữ liệu bàn cờ, rồi Fade In trở lại (`Opacity` lên `1` trong `0.2s`) kèm âm thanh xáo bài.
+  - [x]  **Rà soát `GamePlayViewModel.cs` & tích hợp:** Đảm bảo `HintCommand`, `ShuffleCommand`, `AutoClearCommand`, `RemainingHints`, `RemainingShuffles`, chọn độ khó / `Asian Mode` và lưu cấu hình Settings/Save hoạt động đồng bộ, đúng chuẩn `RelayCommand` của `CommunityToolkit.Mvvm`.
 
 #### Giai đoạn 5: Tinh chỉnh, Kiểm thử & Đóng gói sản phẩm
 

@@ -643,7 +643,7 @@ namespace PokeMatch.WPF.ViewModels
             _hintedSecond = GetTile(move.Second.Y, move.Second.X);
             HintShown?.Invoke(_hintedFirst, _hintedSecond);
             SaveProgress();
-            Schedule(TimeSpan.FromSeconds(2.5), () =>
+            Schedule(TimeSpan.FromSeconds(4.0), () =>
             {
                 if (hintGeneration != _hintGeneration) return;
                 _isHintActive = false;

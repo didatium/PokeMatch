@@ -206,8 +206,8 @@ namespace PokeMatch.WPF.Views
             StopActiveHintAnimation();
             _audio?.PlaySfx(GameSfx.Hint);
             _activeHintTiles = (first, second);
-            FindTileControl(first)?.PlayHintAnimation(2.5);
-            FindTileControl(second)?.PlayHintAnimation(2.5);
+            FindTileControl(first)?.PlayHintAnimation(4.0);
+            FindTileControl(second)?.PlayHintAnimation(4.0);
         }
 
         private void StopActiveHintAnimation()
