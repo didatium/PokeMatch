@@ -16,6 +16,9 @@ namespace PokeMatch.WPF.Models
         /// <summary>Số level của một ván (3 level đầu: đứng yên, dồn xuống, dồn lên).</summary>
         public int MaxLevel { get; init; } = LevelRules.SupportedLevels;
 
+        /// <summary>True for Asian Mode, which continues cycling level rules without a final level.</summary>
+        public bool IsInfinite { get; init; }
+
         /// <summary>Thời gian mỗi level (giây). Hết giờ mất 1 tim và chơi lại level hiện tại.</summary>
         public int TimeLimitSeconds { get; init; } = 120;
 
@@ -57,6 +60,7 @@ namespace PokeMatch.WPF.Models
                 {
                     Rows = 6,
                     Columns = 12,
+                    TypeCount = 10,
                     TimeLimitSeconds = 180
                 },
 
@@ -64,6 +68,7 @@ namespace PokeMatch.WPF.Models
                 {
                     Rows = 9,
                     Columns = 16,
+                    TypeCount = 16,
                     TimeLimitSeconds = 300
                 },
 
@@ -71,15 +76,18 @@ namespace PokeMatch.WPF.Models
                 {
                     Rows = 15,
                     Columns = 20,
-                    TimeLimitSeconds = 600
+                    TypeCount = 22,
+                    TimeLimitSeconds = 420
                 },
 
                 GameDifficulty.AsianMode => new GamePlayOptions
                 {
                     Rows = 15,
                     Columns = 20,
+                    TypeCount = 36,
+                    MaxLevel = int.MaxValue,
                     TimeLimitSeconds = 600,
-                    MaxLevel = int.MaxValue
+                    IsInfinite = true
                 },
 
                 _ => throw new ArgumentOutOfRangeException(nameof(difficulty))
