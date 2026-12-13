@@ -608,12 +608,12 @@ namespace PokeMatch.Tests
         [Fact]
         public void DifficultyOptions_UseDifferentTypeCounts_AndAsianModeIsInfinite()
         {
-            Assert.Equal(10, GamePlayOptions.CreateForDifficulty(GameDifficulty.Easy).TypeCount);
-            Assert.Equal(16, GamePlayOptions.CreateForDifficulty(GameDifficulty.Medium).TypeCount);
-            Assert.Equal(22, GamePlayOptions.CreateForDifficulty(GameDifficulty.Hard).TypeCount);
+            Assert.Equal(12, GamePlayOptions.CreateForDifficulty(GameDifficulty.Easy).TypeCount);
+            Assert.Equal(36, GamePlayOptions.CreateForDifficulty(GameDifficulty.Medium).TypeCount);
+            Assert.Equal(60, GamePlayOptions.CreateForDifficulty(GameDifficulty.Hard).TypeCount);
 
             var asian = GamePlayOptions.CreateForDifficulty(GameDifficulty.AsianMode);
-            Assert.Equal(36, asian.TypeCount);
+            Assert.Equal(80, asian.TypeCount);
             Assert.True(asian.IsInfinite);
         }
 

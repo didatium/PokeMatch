@@ -52,6 +52,10 @@ namespace PokeMatch.WPF.Views.controls
             set => SetValue(IsExplodingProperty, value);
         }
 
+        private static readonly Brush SelectedBorderBrush = CreateFrozenBrush(Color.FromRgb(0x00, 0xC8, 0x53));
+        private static readonly Brush SelectedBackgroundBrush = CreateFrozenBrush(Color.FromRgb(0xC8, 0xFA, 0xD6));
+        private static readonly Brush NormalBackgroundBrush = Brushes.LightGray;
+
         private Storyboard? _hintStoryboard;
         private EventHandler? _hintCompletedHandler;
 
@@ -152,26 +156,54 @@ namespace PokeMatch.WPF.Views.controls
         }
 
         /// <summary>
-        /// Chạy hiệu ứng Storyboard làm viền ô cờ nhấp nháy phát sáng liên tục trong 2-3 giây khi gợi ý.
+        /// Chạy hiệu ứng Storyboard làm viền và nền ô cờ nhấp nháy phát sáng + phóng nhẹ liên tục trong ~4 giây khi gợi ý.
         /// </summary>
-        public void PlayHintAnimation(double durationSeconds = 2.5)
+        public void PlayHintAnimation(double durationSeconds = 4.0)
         {
-            if (HintGlowBorder == null) return;
+            if (HintGlowBorder == null || TileScale == null) return;
 
             StopHintAnimation();
+            SetContainerZIndex(50);
 
-            var pulse = new DoubleAnimation(0.25, 1.0, TimeSpan.FromMilliseconds(250))
+            var repeat = new RepeatBehavior(TimeSpan.FromSeconds(Math.Max(0.5, durationSeconds)));
+            var halfCycle = TimeSpan.FromMilliseconds(280);
+            var ease = new SineEase { EasingMode = EasingMode.EaseInOut };
+
+            var pulseOpacity = new DoubleAnimation(0.2, 1.0, halfCycle)
             {
                 AutoReverse = true,
-                RepeatBehavior = new RepeatBehavior(TimeSpan.FromSeconds(Math.Max(0.5, durationSeconds))),
+                RepeatBehavior = repeat,
+                EasingFunction = ease,
+                FillBehavior = FillBehavior.Stop
+            };
+            var pulseScaleX = new DoubleAnimation(1.0, 1.12, halfCycle)
+            {
+                AutoReverse = true,
+                RepeatBehavior = repeat,
+                EasingFunction = ease,
+                FillBehavior = FillBehavior.Stop
+            };
+            var pulseScaleY = new DoubleAnimation(1.0, 1.12, halfCycle)
+            {
+                AutoReverse = true,
+                RepeatBehavior = repeat,
+                EasingFunction = ease,
                 FillBehavior = FillBehavior.Stop
             };
 
-            Storyboard.SetTarget(pulse, HintGlowBorder);
-            Storyboard.SetTargetProperty(pulse, new PropertyPath(OpacityProperty));
+            Storyboard.SetTarget(pulseOpacity, HintGlowBorder);
+            Storyboard.SetTargetProperty(pulseOpacity, new PropertyPath(OpacityProperty));
+
+            Storyboard.SetTarget(pulseScaleX, TileScale);
+            Storyboard.SetTargetProperty(pulseScaleX, new PropertyPath(ScaleTransform.ScaleXProperty));
+
+            Storyboard.SetTarget(pulseScaleY, TileScale);
+            Storyboard.SetTargetProperty(pulseScaleY, new PropertyPath(ScaleTransform.ScaleYProperty));
 
             var storyboard = new Storyboard();
-            storyboard.Children.Add(pulse);
+            storyboard.Children.Add(pulseOpacity);
+            storyboard.Children.Add(pulseScaleX);
+            storyboard.Children.Add(pulseScaleY);
 
             _hintCompletedHandler = (_, _) => StopHintAnimation();
             storyboard.Completed += _hintCompletedHandler;
@@ -200,6 +232,12 @@ namespace PokeMatch.WPF.Views.controls
                 HintGlowBorder.BeginAnimation(OpacityProperty, null);
                 HintGlowBorder.Opacity = 0.0;
             }
+
+            if (!IsExploding)
+            {
+                ApplySelectionScale(IsSelected);
+                SetContainerZIndex(IsSelected ? 20 : 0);
+            }
         }
 
         /// <summary>
@@ -208,6 +246,7 @@ namespace PokeMatch.WPF.Views.controls
         public void ResetVisualState()
         {
             StopHintAnimation();
+            SetContainerZIndex(0);
             if (TileBorder != null)
             {
                 TileBorder.BeginAnimation(OpacityProperty, null);
@@ -232,12 +271,53 @@ namespace PokeMatch.WPF.Views.controls
         private static void OnIsSelectedChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         {
             var control = (TileItemControl)d;
+            bool isSelected = (bool)e.NewValue;
+
             if (control.TileBorder != null)
             {
-                control.TileBorder.BorderBrush = (bool)e.NewValue
-                    ? Brushes.Green
+                control.TileBorder.BorderBrush = isSelected
+                    ? SelectedBorderBrush
                     : Brushes.Transparent;
+                control.TileBorder.Background = isSelected
+                    ? SelectedBackgroundBrush
+                    : NormalBackgroundBrush;
             }
+
+            if (control.SelectionBorder != null)
+            {
+                control.SelectionBorder.Opacity = isSelected ? 1.0 : 0.0;
+            }
+
+            if (!control.IsExploding && control._hintStoryboard == null)
+            {
+                control.ApplySelectionScale(isSelected);
+                control.SetContainerZIndex(isSelected ? 20 : 0);
+            }
+        }
+
+        private void ApplySelectionScale(bool isSelected)
+        {
+            if (TileScale == null) return;
+            TileScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+            TileScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            double targetScale = isSelected ? 1.07 : 1.0;
+            TileScale.ScaleX = targetScale;
+            TileScale.ScaleY = targetScale;
+        }
+
+        private void SetContainerZIndex(int zIndex)
+        {
+            if (VisualTreeHelper.GetParent(this) is UIElement container)
+            {
+                Panel.SetZIndex(container, zIndex);
+            }
+        }
+
+        private static SolidColorBrush CreateFrozenBrush(Color color)
+        {
+            var brush = new SolidColorBrush(color);
+            brush.Freeze();
+            return brush;
         }
 
         private static void OnIsExplodingChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)

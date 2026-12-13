@@ -22,13 +22,26 @@
                    Source="{Binding AssetSource, RelativeSource={RelativeSource AncestorType=UserControl}}"
                    Stretch="Uniform"
                    RenderOptions.BitmapScalingMode="NearestNeighbor"/>
-            <Border x:Name="HintGlowBorder"
-                    BorderThickness="3"
-                    BorderBrush="#FFE066"
+            <Border x:Name="SelectionBorder"
+                    BorderThickness="3.5"
+                    BorderBrush="#00E676"
+                    Background="#3500E676"
+                    CornerRadius="5"
                     Opacity="0"
                     IsHitTestVisible="False">
                 <Border.Effect>
-                    <DropShadowEffect Color="#FFD166" BlurRadius="12" ShadowDepth="0" Opacity="0.95"/>
+                    <DropShadowEffect Color="#00E676" BlurRadius="10" ShadowDepth="0" Opacity="0.9"/>
+                </Border.Effect>
+            </Border>
+            <Border x:Name="HintGlowBorder"
+                    BorderThickness="4.5"
+                    BorderBrush="#FFEA00"
+                    Background="#75FFCA28"
+                    CornerRadius="5"
+                    Opacity="0"
+                    IsHitTestVisible="False">
+                <Border.Effect>
+                    <DropShadowEffect Color="#FFD600" BlurRadius="20" ShadowDepth="0" Opacity="1.0"/>
                 </Border.Effect>
             </Border>
         </Grid>

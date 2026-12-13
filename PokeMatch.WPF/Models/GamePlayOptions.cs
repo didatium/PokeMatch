@@ -60,7 +60,7 @@ namespace PokeMatch.WPF.Models
                 {
                     Rows = 6,
                     Columns = 12,
-                    TypeCount = 10,
+                    TypeCount = 12,
                     TimeLimitSeconds = 180
                 },
 
@@ -68,23 +68,23 @@ namespace PokeMatch.WPF.Models
                 {
                     Rows = 9,
                     Columns = 16,
-                    TypeCount = 16,
+                    TypeCount = 36,
                     TimeLimitSeconds = 300
                 },
 
                 GameDifficulty.Hard => new GamePlayOptions
                 {
-                    Rows = 15,
-                    Columns = 20,
-                    TypeCount = 22,
+                    Rows = 10,
+                    Columns = 16,
+                    TypeCount = 60,
                     TimeLimitSeconds = 420
                 },
 
                 GameDifficulty.AsianMode => new GamePlayOptions
                 {
-                    Rows = 15,
+                    Rows = 10,
                     Columns = 20,
-                    TypeCount = 36,
+                    TypeCount = 80,
                     MaxLevel = int.MaxValue,
                     TimeLimitSeconds = 600,
                     IsInfinite = true
@@ -107,7 +107,8 @@ namespace PokeMatch.WPF.Models
                 RemoveDelay = options.RemoveDelay,
                 ExplosionDuration = options.ExplosionDuration,
                 StatusDuration = options.StatusDuration,
-                LevelTransitionDelay = options.LevelTransitionDelay
+                LevelTransitionDelay = options.LevelTransitionDelay,
+                IsInfinite = options.IsInfinite
             };
         }
 
