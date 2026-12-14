@@ -1,11 +1,13 @@
 
+using NAudio.Wave;
+using NAudio.Wave.SampleProviders;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Media;
-using NAudio.Wave;
-using NAudio.Wave.SampleProviders;
+using System.Windows.Threading;
 
 namespace PokeMatch.WPF.Services
 {
@@ -15,6 +17,12 @@ namespace PokeMatch.WPF.Services
         private const int SfxChannels = 2;
 
         private readonly MediaPlayer _bgmPlayer;
+
+        // Quản lý giảm âm lượng BGM trong 3 giây cuối.
+        private readonly DispatcherTimer _bgmFadeTimer;
+        private Stopwatch? _bgmFadeStopwatch;
+        private TimeSpan _bgmFadeDuration;
+        private double _bgmFadeMultiplier = 1.0;
 
         private readonly Dictionary<string, CachedSound> _sfxCache =
             new(StringComparer.OrdinalIgnoreCase);
@@ -93,6 +101,12 @@ namespace PokeMatch.WPF.Services
 
             // Khởi tạo bộ phát nhạc nền
             _bgmPlayer = new MediaPlayer();
+            _bgmFadeTimer = new DispatcherTimer
+            {
+                Interval = TimeSpan.FromMilliseconds(30)
+            };
+
+            _bgmFadeTimer.Tick += OnBgmFadeTimerTick;
 
             _bgmPlayer.MediaEnded += OnBgmMediaEnded;
             _bgmPlayer.MediaOpened += OnBgmMediaOpened;
@@ -210,6 +224,7 @@ namespace PokeMatch.WPF.Services
                 if (_disposed)
                     return;
 
+                ResetBgmFadeCore();
                 _isBgmLooping = loop;
 
                 if (string.Equals(
@@ -240,6 +255,8 @@ namespace PokeMatch.WPF.Services
                 _bgmPlayer.Open(
                     new Uri(resolvedPath, UriKind.Absolute)
                 );
+
+
 
                 UpdateBgmVolume();
             });
@@ -305,17 +322,104 @@ namespace PokeMatch.WPF.Services
             _bgmPlayer.Play();
         }
 
-        private void UpdateBgmVolume()
+        public void StartBgmFadeOut(TimeSpan duration)
         {
             RunOnUiThread(() =>
             {
-                if (!_disposed)
+                if (_disposed)
+                    return;
+
+                _bgmFadeTimer.Stop();
+
+                _bgmFadeDuration = duration;
+                _bgmFadeStopwatch = Stopwatch.StartNew();
+                _bgmFadeMultiplier = 1.0;
+
+                if (duration <= TimeSpan.Zero)
                 {
-                    _bgmPlayer.Volume = _isMuted
-                        ? 0.0
-                        : _musicVolume;
+                    _bgmFadeMultiplier = 0.0;
+                    UpdateBgmVolumeCore();
+                    return;
                 }
+
+                _bgmFadeTimer.Start();
+                UpdateBgmVolumeCore();
             });
+        }
+
+        public void ResetBgmFade()
+        {
+            RunOnUiThread(ResetBgmFadeCore);
+        }
+
+        private void ResetBgmFadeCore()
+        {
+            _bgmFadeTimer.Stop();
+            _bgmFadeStopwatch?.Stop();
+            _bgmFadeStopwatch = null;
+
+            _bgmFadeMultiplier = 1.0;
+
+            UpdateBgmVolumeCore();
+        }
+
+        public void PauseBgmFade()
+        {
+            RunOnUiThread(() =>
+            {
+                _bgmFadeTimer.Stop();
+                _bgmFadeStopwatch?.Stop();
+            });
+        }
+
+        public void ResumeBgmFade()
+        {
+            RunOnUiThread(() =>
+            {
+                if (_disposed ||
+                    _bgmFadeStopwatch == null ||
+                    _bgmFadeMultiplier <= 0.0)
+                {
+                    return;
+                }
+
+                _bgmFadeStopwatch.Start();
+                _bgmFadeTimer.Start();
+            });
+        }
+
+        private void OnBgmFadeTimerTick(object? sender, EventArgs e)
+        {
+            if (_disposed || _bgmFadeStopwatch == null)
+                return;
+
+            double progress =
+                _bgmFadeStopwatch.Elapsed.TotalMilliseconds /
+                _bgmFadeDuration.TotalMilliseconds;
+
+            _bgmFadeMultiplier = Math.Clamp(1.0 - progress, 0.0, 1.0);
+
+            UpdateBgmVolumeCore();
+
+            if (_bgmFadeMultiplier <= 0.0)
+            {
+                _bgmFadeTimer.Stop();
+                _bgmFadeStopwatch.Stop();
+            }
+        }
+        private void UpdateBgmVolume()
+        {
+            RunOnUiThread(UpdateBgmVolumeCore);
+        }
+
+        private void UpdateBgmVolumeCore()
+        {
+            if (_disposed)
+                return;
+
+            _bgmPlayer.Volume = _isMuted
+                ? 0.0
+                : _musicVolume * _bgmFadeMultiplier;
         }
 
         // =========================
@@ -587,6 +691,12 @@ namespace PokeMatch.WPF.Services
 
             void Cleanup()
             {
+                _bgmFadeTimer.Stop();
+                _bgmFadeTimer.Tick -= OnBgmFadeTimerTick;
+
+                _bgmFadeStopwatch?.Stop();
+                _bgmFadeStopwatch = null;
+
                 _musicPreviewOutput?.Stop();
                 _musicPreviewOutput?.Dispose();
                 _musicPreviewOutput = null;
