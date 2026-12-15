@@ -156,6 +156,9 @@ namespace PokeMatch.WPF.ViewModels
         /// <summary>Một level bắt đầu (kể cả khi chơi lại level sau khi hết giờ). Tham số: số level.</summary>
         public event Action<int>? LevelStarted;
 
+        // Thông báo khi người chơi restart toàn bộ ván game.
+        public event Action? GameRestarted;
+
         // Yêu cầu giảm âm lượng nhạc khi còn 3 giây.
         public event Action<TimeSpan>? MusicFadeOutRequested;
 
@@ -218,6 +221,7 @@ namespace PokeMatch.WPF.ViewModels
         {
             if (_isDisposed) return;
             _saveService?.DeleteSave();
+            GameRestarted?.Invoke();
             StartNewGame();
         }
 

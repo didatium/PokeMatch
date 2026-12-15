@@ -8,9 +8,11 @@ namespace PokeMatch.WPF.ViewModels
     public partial class MainViewModel : ObservableObject, IDisposable
     {
         private string _currentGameplayBgmPath = "BGM/VioletCity.m4a";
+        private bool _isFirstBgmPlayback = true;
         private readonly IGameSaveService _saveService;
         private readonly AudioService _audioService;
         public AudioService AudioService => _audioService;
+        public event Action<bool>? FullscreenChanged;
 
         [ObservableProperty]
         private ObservableObject _currentView = null!;
@@ -74,6 +76,10 @@ namespace PokeMatch.WPF.ViewModels
                 _audioService,
                 settingsService
             );
+            _settingsMenu.FullscreenChanged += value =>
+            {
+                FullscreenChanged?.Invoke(value);
+            };
             _settingsMenu.BackRequested += CloseSettings;
             _difficultyMenu = new DifficultyMenuViewModel();
             _difficultyMenu.DifficultyConfirmed += StartGameWithDifficulty;
@@ -96,7 +102,8 @@ namespace PokeMatch.WPF.ViewModels
             menuViewModel.SettingsRequested += OpenSettings;
 
             CurrentView = menuViewModel;
-            _audioService.PlayBgm("BGM/Surf.m4a");
+            _audioService.PlayBgm("BGM/Surf.m4a", fadeIn: _isFirstBgmPlayback);
+            _isFirstBgmPlayback = false;
         }
 
         //Tạo nhạc theo độ khó
@@ -183,6 +190,7 @@ namespace PokeMatch.WPF.ViewModels
         {
             gamePlayViewModel.MainMenuRequested += ShowMainMenu;
             gamePlayViewModel.SettingsRequested += OpenSettings;
+            gamePlayViewModel.GameRestarted += OnGameplayRestarted;
 
             gamePlayViewModel.LevelStarted += OnGameplayLevelStarted;
             gamePlayViewModel.MusicFadeOutRequested += OnMusicFadeOutRequested;
@@ -198,10 +206,15 @@ namespace PokeMatch.WPF.ViewModels
             gamePlayViewModel.SyncMusicFadeToRemainingTime();
         }
 
+
         //Thêm các hàm liên quan đến âm nhạc khi chơi game
         private void OnGameplayLevelStarted(int level)
         {
             _audioService.ResetBgmFade();
+            
+        }
+        private void OnGameplayRestarted()
+        {
             _audioService.PlayBgm(_currentGameplayBgmPath);
         }
 
@@ -257,6 +270,7 @@ namespace PokeMatch.WPF.ViewModels
             {
                 gamePlayViewModel.MainMenuRequested -= ShowMainMenu;
                 gamePlayViewModel.SettingsRequested -= OpenSettings;
+                gamePlayViewModel.GameRestarted -= OnGameplayRestarted;
 
                 gamePlayViewModel.LevelStarted -= OnGameplayLevelStarted;
                 gamePlayViewModel.MusicFadeOutRequested -= OnMusicFadeOutRequested;
