@@ -7,6 +7,7 @@ namespace PokeMatch.WPF.ViewModels
 {
     public partial class MainViewModel : ObservableObject, IDisposable
     {
+        private string _currentGameplayBgmPath = "BGM/VioletCity.m4a";
         private readonly IGameSaveService _saveService;
         private readonly AudioService _audioService;
         public AudioService AudioService => _audioService;
@@ -64,7 +65,7 @@ namespace PokeMatch.WPF.ViewModels
         {
             _saveService = saveService ?? new GameSaveService();
             _audioService = new AudioService();
-            AudioService.PreloadMusicPreview("BGM/match.wav");
+            _audioService.PreloadMusicPreview("BGM/match.wav");
 
             // Giữ một instance SettingsMenuViewModel để không bị reset âm lượng/độ sáng khi đóng mở lại
             var settingsService = new SettingsService();
@@ -95,12 +96,29 @@ namespace PokeMatch.WPF.ViewModels
             menuViewModel.SettingsRequested += OpenSettings;
 
             CurrentView = menuViewModel;
+            _audioService.PlayBgm("BGM/Surf.m4a");
+        }
+
+        //Tạo nhạc theo độ khó
+        private void PlayBgmForDifficulty(GameDifficulty difficulty)
+        {
+            _currentGameplayBgmPath = difficulty switch
+            {
+                GameDifficulty.Easy => "BGM/LittlerootTown.m4a",
+                GameDifficulty.Medium => "BGM/VioletCity.m4a",
+                GameDifficulty.Hard => "BGM/DewfordTown.m4a",
+                GameDifficulty.AsianMode => "BGM/BrainManiac.m4a",
+                _ => "BGM/VioletCity.m4a"
+            };
+
+            _audioService.PlayBgm(_currentGameplayBgmPath);
         }
 
         // Bắt đầu game theo độ khó được chọn.
         private void StartGameWithDifficulty(GameDifficulty difficulty)
         {
             CloseDifficultyMenu();
+            PlayBgmForDifficulty(difficulty);
 
             DetachCurrentView(disposeGamePlay: true);
             _saveService.DeleteSave();
@@ -152,6 +170,7 @@ namespace PokeMatch.WPF.ViewModels
                 difficulty,
                 saveData.Rows,
                 saveData.Columns);
+            PlayBgmForDifficulty(difficulty);
             var gamePlayViewModel = new GamePlayViewModel(
                 options: options,
                 saveService: _saveService,
@@ -165,7 +184,40 @@ namespace PokeMatch.WPF.ViewModels
             gamePlayViewModel.MainMenuRequested += ShowMainMenu;
             gamePlayViewModel.SettingsRequested += OpenSettings;
 
+            gamePlayViewModel.LevelStarted += OnGameplayLevelStarted;
+            gamePlayViewModel.MusicFadeOutRequested += OnMusicFadeOutRequested;
+            gamePlayViewModel.MusicFadePauseRequested += OnMusicFadePauseRequested;
+            gamePlayViewModel.MusicFadeResumeRequested += OnMusicFadeResumeRequested;
+
             CurrentView = gamePlayViewModel;
+
+            // Khôi phục âm lượng khi bắt đầu hoặc tiếp tục màn chơi.
+            _audioService.ResetBgmFade();
+
+            // Nếu Continue còn dưới 3 giây thì bắt đầu fade ngay.
+            gamePlayViewModel.SyncMusicFadeToRemainingTime();
+        }
+
+        //Thêm các hàm liên quan đến âm nhạc khi chơi game
+        private void OnGameplayLevelStarted(int level)
+        {
+            _audioService.ResetBgmFade();
+            _audioService.PlayBgm(_currentGameplayBgmPath);
+        }
+
+        private void OnMusicFadeOutRequested(TimeSpan duration)
+        {
+            _audioService.StartBgmFadeOut(duration);
+        }
+
+        private void OnMusicFadePauseRequested()
+        {
+            _audioService.PauseBgmFade();
+        }
+
+        private void OnMusicFadeResumeRequested()
+        {
+            _audioService.ResumeBgmFade();
         }
 
         // Mở Settings dưới dạng Popup.
@@ -205,6 +257,11 @@ namespace PokeMatch.WPF.ViewModels
             {
                 gamePlayViewModel.MainMenuRequested -= ShowMainMenu;
                 gamePlayViewModel.SettingsRequested -= OpenSettings;
+
+                gamePlayViewModel.LevelStarted -= OnGameplayLevelStarted;
+                gamePlayViewModel.MusicFadeOutRequested -= OnMusicFadeOutRequested;
+                gamePlayViewModel.MusicFadePauseRequested -= OnMusicFadePauseRequested;
+                gamePlayViewModel.MusicFadeResumeRequested -= OnMusicFadeResumeRequested;
 
                 if (disposeGamePlay)
                 {

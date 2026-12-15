@@ -33,7 +33,7 @@ namespace PokeMatch.WPF.ViewModels
         private readonly Random _random;
         private readonly IGameSaveService? _saveService;
         private readonly List<IDisposable> _pending = new();
-
+        private bool _finalMusicFadeTriggered;
         private IDisposable? _statusTimer;
         private TileViewModel? _firstSelected;
         private LevelRule _rule = LevelRule.Static;
@@ -156,6 +156,15 @@ namespace PokeMatch.WPF.ViewModels
         /// <summary>Một level bắt đầu (kể cả khi chơi lại level sau khi hết giờ). Tham số: số level.</summary>
         public event Action<int>? LevelStarted;
 
+        // Yêu cầu giảm âm lượng nhạc khi còn 3 giây.
+        public event Action<TimeSpan>? MusicFadeOutRequested;
+
+        // Yêu cầu tạm dừng quá trình fade khi game Pause.
+        public event Action? MusicFadePauseRequested;
+
+        // Yêu cầu tiếp tục fade khi game Resume.
+        public event Action? MusicFadeResumeRequested;
+
         /// <summary>Ván kết thúc: true = thắng hết các level, false = thua.</summary>
         public event Action<bool>? GameFinished;
 
@@ -244,6 +253,7 @@ namespace PokeMatch.WPF.ViewModels
             RemainingHints = Math.Max(0, save.RemainingHints);
             RemainingShuffles = Math.Max(0, save.RemainingShuffles);
             RemainingSeconds = save.RemainingSeconds;
+            _finalMusicFadeTriggered = false;
             DifficultyText = $"DIFFICULTY: {save.Difficulty}";
             State = GameState.Playing;
             IsPaused = false;
@@ -270,6 +280,7 @@ namespace PokeMatch.WPF.ViewModels
             _rule = LevelRules.ForLevel(level);
             _levelStartScore = Score;
             _isTransitioning = false;
+            _finalMusicFadeTriggered = false;
             RemainingSeconds = _options.TimeLimitSeconds;
 
             LoadBoardCore(BoardGenerator.GenerateBoard(
@@ -506,7 +517,11 @@ namespace PokeMatch.WPF.ViewModels
             if (_isDisposed || IsPaused || _isTransitioning || State != GameState.Playing) return;
 
             if (RemainingSeconds > 0) RemainingSeconds--;
-            if (RemainingSeconds > 0) return;
+            if (RemainingSeconds > 0)
+            {
+                SyncMusicFadeToRemainingTime();
+                return;
+            }
 
             OnTimeUp();
         }
@@ -599,6 +614,7 @@ namespace PokeMatch.WPF.ViewModels
         private void Pause()
         {
             IsPaused = true;
+            MusicFadePauseRequested?.Invoke();
             if (!_manualShufflePending) SaveProgress();
         }
 
@@ -606,6 +622,7 @@ namespace PokeMatch.WPF.ViewModels
         private void Resume()
         {
             IsPaused = false;
+            MusicFadeResumeRequested?.Invoke();
             ContinuePendingManualShuffle();
         }
 
@@ -615,9 +632,14 @@ namespace PokeMatch.WPF.ViewModels
             IsPaused = !IsPaused;
             if (IsPaused)
             {
+                MusicFadePauseRequested?.Invoke();
                 if (!_manualShufflePending) SaveProgress();
             }
-            else ContinuePendingManualShuffle();
+            else
+            {
+                MusicFadeResumeRequested?.Invoke();
+                ContinuePendingManualShuffle();
+            }
         }
 
         [RelayCommand]
@@ -750,6 +772,23 @@ namespace PokeMatch.WPF.ViewModels
         private void OpenSettings()
         {
             SettingsRequested?.Invoke();
+        }
+        public void SyncMusicFadeToRemainingTime()
+        {
+            if (_isDisposed ||
+                State != GameState.Playing ||
+                RemainingSeconds <= 0 ||
+                RemainingSeconds > 3 ||
+                _finalMusicFadeTriggered)
+            {
+                return;
+            }
+
+            _finalMusicFadeTriggered = true;
+
+            MusicFadeOutRequested?.Invoke(
+                TimeSpan.FromSeconds(RemainingSeconds)
+            );
         }
 
         public void Dispose()
