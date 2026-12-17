@@ -87,12 +87,12 @@
 #### Giai đoạn 5: Tinh chỉnh, Kiểm thử & Đóng gói sản phẩm
 
 - **Thành viên 1 & Thành viên 2:**
-  - [ ]  Kiểm thử giao diện trên nhiều độ phân giải màn hình khác nhau (1366x768, 1920x1080, Fullscreen); đảm bảo bảng cờ 70% luôn giữ đúng tỉ lệ vuông, không bị tràn hay biến dạng.
-  - [ ]  Rà soát lỗi hiển thị font pixel, căn chỉnh lề (margin/padding) chuẩn xác giữa HUD và Board.
+  - [x]  Kiểm thử giao diện trên nhiều độ phân giải màn hình khác nhau (1366x768, 1920x1080, Fullscreen); đảm bảo bảng cờ luôn giữ đúng tỉ lệ vuông, không bị tràn hay biến dạng (`Viewbox 16:9` + `Viewbox` bàn cờ 80%).
+  - [x]  Rà soát lỗi hiển thị font pixel, căn chỉnh lề (margin/padding) chuẩn xác giữa HUD và Board.
 - **Thành viên 3:**
-  - [ ]  Kiểm thử chuyên sâu thuật toán (Stress test): Kiểm tra việc đi xuyên qua vùng đệm 4 cạnh ngoài bàn cờ, kiểm tra các nước đi góc chữ U phức tạp.
-  - [ ]  Tối ưu hiệu năng thuật toán tìm đường để không gây giật lag khi kiểm tra toàn bộ bảng cờ.
+  - [x]  Kiểm thử chuyên sâu thuật toán (Stress test): Kiểm tra việc đi xuyên qua vùng đệm 4 cạnh ngoài bàn cờ, kiểm tra các nước đi góc chữ U phức tạp.
+  - [x]  Tối ưu hiệu năng thuật toán tìm đường để không gây giật lag khi kiểm tra toàn bộ bảng cờ.
 - **Thành viên 4 (Lead):**
-  - [ ]  Rà soát rò rỉ bộ nhớ (Memory Leak) từ việc phát lặp âm thanh hoặc chưa hủy `DispatcherTimer` khi thoát màn chơi.
-  - [ ]  Đảm bảo tính toàn vẹn của file Save/Load JSON (không bị crash nếu file hỏng hoặc dữ liệu trống).
+  - [x]  Rà soát rò rỉ bộ nhớ (Memory Leak) từ việc phát lặp âm thanh hoặc chưa hủy `DispatcherTimer` khi thoát màn chơi.
+  - [x]  Đảm bảo tính toàn vẹn của file Save/Load JSON (không bị crash nếu file hỏng hoặc dữ liệu trống).
   - [ ]  Chạy cấu hình Publish: Đóng gói dự án thành một file `.exe` duy nhất (Single-file Self-contained) để game có thể chạy ngay trên mọi máy tính Windows mà không cần cài đặt thêm môi trường.
