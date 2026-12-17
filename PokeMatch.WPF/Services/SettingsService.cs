@@ -10,8 +10,14 @@ namespace PokeMatch.WPF.Services
     {
         private readonly string _settingsPath;
 
-        public SettingsService()
+        public SettingsService(string? settingsPath = null)
         {
+            if (!string.IsNullOrWhiteSpace(settingsPath))
+            {
+                _settingsPath = settingsPath;
+                return;
+            }
+
             string folderPath = Path.Combine(
                 Environment.GetFolderPath(
                     Environment.SpecialFolder.LocalApplicationData),
