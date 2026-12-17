@@ -10,25 +10,12 @@ namespace PokeMatch.WPF.Views
         {
             InitializeComponent();
 
-            // Dùng bubbling MouseLeftButtonUp (handledEventsToo: true) để Slider cập nhật Value mới trước khi phát âm thanh thử
+            // Dùng bubbling MouseLeftButtonUp (handledEventsToo: true) để Slider cập nhật Value mới trước khi phát SFX nghe thử.
+            // Thanh Music Volume không phát kèm chime vì nhạc nền BGM đã phát liên tục và đổi âm lượng trực tiếp theo slider.
             SoundEffectsSlider.AddHandler(
                 MouseLeftButtonUpEvent,
                 new MouseButtonEventHandler(SoundEffectsSlider_MouseLeftButtonUp),
                 handledEventsToo: true);
-            MusicSlider.AddHandler(
-                MouseLeftButtonUpEvent,
-                new MouseButtonEventHandler(MusicSlider_MouseLeftButtonUp),
-                handledEventsToo: true);
-        }
-
-        private void MusicSlider_MouseLeftButtonUp(
-            object sender,
-            MouseButtonEventArgs e)
-        {
-            if (DataContext is SettingsMenuViewModel viewModel)
-            {
-                viewModel.PreviewMusic();
-            }
         }
 
         private void SoundEffectsSlider_MouseLeftButtonUp(
