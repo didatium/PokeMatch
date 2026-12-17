@@ -67,7 +67,7 @@ namespace PokeMatch.WPF.ViewModels
         {
             _saveService = saveService ?? new GameSaveService();
             _audioService = new AudioService();
-            _audioService.PreloadMusicPreview("BGM/match.wav");
+            _audioService.PreloadMusicPreview("BGM/music_preview.wav");
 
             // Giữ một instance SettingsMenuViewModel để không bị reset âm lượng/độ sáng khi đóng mở lại
             var settingsService = new SettingsService();

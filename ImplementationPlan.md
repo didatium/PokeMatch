@@ -62,7 +62,7 @@
 - **Thành viên 1 (Frontend Menu, Chọn độ khó & Settings):**
   - [x]  Tạo màn hình/popup chọn độ khó (*Easy*, *Medium*, *Hard*, *Asian Mode*) khi bấm **New Game** trước khi vào màn chơi.
   - [x]  Giữ tỉ lệ khung hình **Aspect Ratio 16:9** cho toàn màn hình (`MainWindow` / vùng nội dung chính) khi resize hoặc chuyển chế độ hiển thị.
-  - [ ]  Nâng cấp Settings: Khi kéo thanh `Music Volume` hoặc `Sound Effects Volume`, phát âm thanh mẫu để người dùng nghe thử mức âm lượng; lưu trữ cấu hình Settings hiện tại (JSON) để khôi phục khi mở lại game. *(Còn TV1 sửa phần nhạc nền BGM & âm mẫu Music).*
+  - [x]  Nâng cấp Settings: Khi kéo thanh `Music Volume` hoặc `Sound Effects Volume`, phát âm thanh mẫu để người dùng nghe thử mức âm lượng; lưu trữ cấu hình Settings hiện tại (JSON) để khôi phục khi mở lại game.
 - **Thành viên 2 (Frontend Gameplay — `GamePlayView.xaml`):**
   - [x]  Xóa bỏ thẻ hiển thị trái tim sinh mệnh (`Heart1`, `Heart2`, `Heart3`) khỏi HUD trên `GamePlayView.xaml`.
   - [x]  Cập nhật bộ nút thao tác trên `GamePlayView.xaml`:
