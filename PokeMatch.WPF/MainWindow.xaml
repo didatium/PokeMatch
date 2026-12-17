@@ -3,11 +3,10 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:PokeMatch.WPF.ViewModels"
         Title="PokeMatch" Height="720" Width="1280"
-        MinWidth="1000"
-        MinHeight="600"
         UseLayoutRounding="True"
         TextOptions.TextFormattingMode="Display"
         WindowStartupLocation="CenterScreen"
+        Icon="Assets/Sprites/25.png"
         Background="Black">
     <Window.DataContext>
         <vm:MainViewModel/>
@@ -21,9 +20,11 @@
     <!-- Viewbox maintains 16:9 aspect ratio with letterboxing -->
     <Viewbox Stretch="Uniform" StretchDirection="Both">
         <!-- Fixed 16:9 content area -->
-        <Grid Width="1280" Height="720">
+        <Grid Width="1280"
+          Height="720"
+          ClipToBounds="True">
 
-                <!-- Nội dung màn hình hiện tại -->
+            <!-- Nội dung màn hình hiện tại -->
                 <ContentControl Content="{Binding CurrentView}"/>
 
                 <!-- Settings Popup Overlay -->
@@ -41,7 +42,7 @@
                     Panel.ZIndex="101"/>
 
                 <!-- Lớp phủ điều chỉnh độ sáng toàn cửa sổ (không chặn chuột) -->
-        <Rectangle Fill="Black"
+                <Rectangle Fill="Black"
                            Opacity="{Binding SettingsMenu.BrightnessOverlayOpacity}"
                            IsHitTestVisible="False"
                            Panel.ZIndex="999"/>

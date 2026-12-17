@@ -1,8 +1,6 @@
 ﻿<UserControl x:Class="PokeMatch.WPF.Views.MainMenuView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             MinWidth="800"
-             MinHeight="450">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!-- ========================================== -->
     <!-- RESOURCES                                  -->
@@ -29,7 +27,7 @@
     <!-- MAIN LAYOUT                                -->
     <!-- ========================================== -->
 
-    <Grid Background="{StaticResource MenuBackground}">
+    <Grid Background="{StaticResource MenuBackground}" ClipToBounds="True">
 
         <!-- Background Decoration -->
         <Grid>

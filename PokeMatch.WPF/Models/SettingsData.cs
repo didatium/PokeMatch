@@ -11,5 +11,6 @@ namespace PokeMatch.WPF.Models
         public double MusicVolume { get; set; } = 70;
         public double SoundEffectsVolume { get; set; } = 70;
         public double Brightness { get; set; } = 100;
+        public bool IsFullscreen { get; set; } = false;
     }
 }

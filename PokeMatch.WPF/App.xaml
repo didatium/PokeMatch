@@ -100,6 +100,8 @@
 
             <Setter Property="FocusVisualStyle"
                     Value="{x:Null}"/>
+            <EventSetter Event="PreviewMouseLeftButtonUp"
+             Handler="PixelMenuButton_MouseLeftButtonUp"/>
 
             <Setter Property="Padding"
                     Value="0"/>
@@ -147,26 +149,6 @@
 
 							<!-- Hover Effect -->
 							<Trigger Property="IsMouseOver" Value="True">
-
-								<Setter TargetName="ButtonBorder"
-										Property="Background"
-										Value="#496B99"/>
-
-								<Setter TargetName="ButtonBorder"
-										Property="BorderBrush"
-										Value="#F6C85F"/>
-
-                                <Setter Property="Foreground"
-                                        Value="#F6C85F"/>
-
-                                <Setter TargetName="SelectionArrow"
-										Property="Opacity"
-										Value="1"/>
-
-							</Trigger>
-
-							<!-- Keyboard Focus Effect -->
-							<Trigger Property="IsKeyboardFocused" Value="True">
 
 								<Setter TargetName="ButtonBorder"
 										Property="Background"

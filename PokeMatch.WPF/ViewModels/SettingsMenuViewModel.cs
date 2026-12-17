@@ -27,6 +27,7 @@ namespace PokeMatch.WPF.ViewModels
             _soundEffectsVolume = Math.Clamp(
                 settings.SoundEffectsVolume, 0, 100);
             _brightness = Math.Clamp(settings.Brightness, 30, 100);
+            _isFullscreen = settings.IsFullscreen;
 
             // Apply saved audio settings
             _audioService.SetMusicVolumePercent(_musicVolume);
@@ -74,6 +75,25 @@ namespace PokeMatch.WPF.ViewModels
             SaveSettings();
         }
 
+        // Trạng thái Fullscreen đã lưu.
+        private bool _isFullscreen;
+
+        public bool IsFullscreen
+        {
+            get => _isFullscreen;
+            set
+            {
+                if (SetProperty(ref _isFullscreen, value))
+                {
+                    SaveSettings();
+                    FullscreenChanged?.Invoke(value);
+                }
+            }
+        }
+
+        // Thông báo cho MainWindow thay đổi chế độ hiển thị.
+        public event Action<bool>? FullscreenChanged;
+
         // Save all settings to JSON
         private void SaveSettings()
         {
@@ -81,7 +101,8 @@ namespace PokeMatch.WPF.ViewModels
             {
                 MusicVolume = MusicVolume,
                 SoundEffectsVolume = SoundEffectsVolume,
-                Brightness = Brightness
+                Brightness = Brightness,
+                IsFullscreen = IsFullscreen
             });
         }
 
