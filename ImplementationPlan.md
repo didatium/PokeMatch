@@ -95,4 +95,4 @@
 - **Thành viên 4 (Lead):**
   - [x]  Rà soát rò rỉ bộ nhớ (Memory Leak) từ việc phát lặp âm thanh hoặc chưa hủy `DispatcherTimer` khi thoát màn chơi.
   - [x]  Đảm bảo tính toàn vẹn của file Save/Load JSON (không bị crash nếu file hỏng hoặc dữ liệu trống).
-  - [ ]  Chạy cấu hình Publish: Đóng gói dự án thành một file `.exe` duy nhất (Single-file Self-contained) để game có thể chạy ngay trên mọi máy tính Windows mà không cần cài đặt thêm môi trường.
+  - [x]  Chạy cấu hình Publish: Đóng gói dự án thành một file `.exe` duy nhất (Single-file Self-contained) để game có thể chạy ngay trên mọi máy tính Windows mà không cần cài đặt thêm môi trường.
