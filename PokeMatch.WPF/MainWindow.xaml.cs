@@ -15,6 +15,8 @@ namespace PokeMatch.WPF;
 public partial class MainWindow : Window
 {
     private const double AspectRatio = 16.0 / 9.0;
+    private const int MinClientWidth = 640;
+    private const int MinClientHeight = 360;
 
     private const int WM_SIZING = 0x0214;
 
@@ -32,6 +34,7 @@ public partial class MainWindow : Window
     private WindowStyle _previousWindowStyle;
     private ResizeMode _previousResizeMode;
     private WindowState _previousWindowState;
+    private HwndSource? _hwndSource;
     public MainWindow()
     {
         InitializeComponent();
@@ -96,8 +99,8 @@ public partial class MainWindow : Window
     {
         IntPtr handle = new WindowInteropHelper(this).Handle;
 
-        HwndSource? source = HwndSource.FromHwnd(handle);
-        source?.AddHook(WindowProc);
+        _hwndSource = HwndSource.FromHwnd(handle);
+        _hwndSource?.AddHook(WindowProc);
 
         // Đợi WPF hoàn tất khởi tạo giao diện rồi mới chỉnh kích thước.
         Dispatcher.BeginInvoke(
@@ -147,19 +150,19 @@ public partial class MainWindow : Window
         // Kéo cạnh trái/phải: lấy chiều rộng làm chuẩn.
         if (edge == WMSZ_LEFT || edge == WMSZ_RIGHT)
         {
-            targetWidth = clientWidth;
+            targetWidth = Math.Max(MinClientWidth, clientWidth);
             targetHeight = (int)Math.Round(targetWidth / AspectRatio);
         }
         // Kéo cạnh trên/dưới: lấy chiều cao làm chuẩn.
         else if (edge == WMSZ_TOP || edge == WMSZ_BOTTOM)
         {
-            targetHeight = clientHeight;
+            targetHeight = Math.Max(MinClientHeight, clientHeight);
             targetWidth = (int)Math.Round(targetHeight * AspectRatio);
         }
         // Kéo góc: lấy chiều rộng làm chuẩn.
         else if (edge >= WMSZ_TOPLEFT && edge <= WMSZ_BOTTOMRIGHT)
         {
-            targetWidth = clientWidth;
+            targetWidth = Math.Max(MinClientWidth, clientWidth);
             targetHeight = (int)Math.Round(targetWidth / AspectRatio);
         }
         else
@@ -302,6 +305,12 @@ public partial class MainWindow : Window
     }
     protected override void OnClosed(EventArgs e)
     {
+        if (_hwndSource != null)
+        {
+            _hwndSource.RemoveHook(WindowProc);
+            _hwndSource = null;
+        }
+
         if (DataContext is MainViewModel viewModel)
         {
             viewModel.FullscreenChanged -= ApplyFullscreen;
