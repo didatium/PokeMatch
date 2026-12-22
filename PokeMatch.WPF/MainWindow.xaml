@@ -1,12 +1,53 @@
 ﻿<Window x:Class="PokeMatch.WPF.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:PokeMatch.WPF"
-        mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
+        xmlns:vm="clr-namespace:PokeMatch.WPF.ViewModels"
+        Title="PokeMatch" Height="720" Width="1280"
+        MinWidth="640"
+        MinHeight="360"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display"
+        WindowStartupLocation="CenterScreen"
+        Icon="Assets/Sprites/25.png"
+        Background="Black">
+    <Window.DataContext>
+        <vm:MainViewModel/>
+    </Window.DataContext>
 
-    </Grid>
+    <Window.Resources>
+        <BooleanToVisibilityConverter
+            x:Key="BooleanToVisibilityConverter"/>
+    </Window.Resources>
+
+    <!-- Viewbox maintains 16:9 aspect ratio with letterboxing -->
+    <Viewbox Stretch="Uniform" StretchDirection="Both">
+        <!-- Fixed 16:9 content area -->
+        <Grid Width="1280"
+          Height="720"
+          ClipToBounds="True">
+
+            <!-- Nội dung màn hình hiện tại -->
+                <ContentControl Content="{Binding CurrentView}"/>
+
+                <!-- Settings Popup Overlay -->
+                <ContentControl
+                    Content="{Binding SettingsMenu}"
+                    Visibility="{Binding IsSettingsOpen,
+                        Converter={StaticResource BooleanToVisibilityConverter}}"
+                    Panel.ZIndex="100"/>
+
+                <!-- Difficulty Popup Overlay -->
+                <ContentControl
+                    Content="{Binding DifficultyMenu}"
+                    Visibility="{Binding IsDifficultyMenuOpen,
+                        Converter={StaticResource BooleanToVisibilityConverter}}"
+                    Panel.ZIndex="101"/>
+
+                <!-- Lớp phủ điều chỉnh độ sáng toàn cửa sổ (không chặn chuột) -->
+                <Rectangle Fill="Black"
+                           Opacity="{Binding SettingsMenu.BrightnessOverlayOpacity}"
+                           IsHitTestVisible="False"
+                           Panel.ZIndex="999"/>
+        </Grid>
+    </Viewbox>
 </Window>

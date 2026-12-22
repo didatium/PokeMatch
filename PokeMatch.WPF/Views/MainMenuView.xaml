@@ -1,0 +1,199 @@
+﻿<UserControl x:Class="PokeMatch.WPF.Views.MainMenuView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- ========================================== -->
+    <!-- RESOURCES                                  -->
+    <!-- ========================================== -->
+
+    <UserControl.Resources>
+        <!-- Color Palette -->
+        <SolidColorBrush x:Key="MenuBackground"
+                         Color="#10182B"/>
+
+        <SolidColorBrush x:Key="MenuPanel"
+                         Color="#1B2942"/>
+
+        <SolidColorBrush x:Key="MenuAccent"
+                         Color="#F6C85F"/>
+
+        <SolidColorBrush x:Key="MenuText"
+                         Color="#F4F0DE"/>
+
+    </UserControl.Resources>
+
+
+    <!-- ========================================== -->
+    <!-- MAIN LAYOUT                                -->
+    <!-- ========================================== -->
+
+    <Grid Background="{StaticResource MenuBackground}" ClipToBounds="True">
+
+        <!-- Background Decoration -->
+        <Grid>
+
+            <!-- TRANG TRÍ NỀN HÌNH TRÒN - ĐỂ DỰ PHÒNG TRƯỜNG HỢP CÓ BACKUP
+            <Ellipse Width="500"
+                     Height="500"
+                     Fill="#203B65"
+                     Opacity="0.25"
+                     HorizontalAlignment="Left"
+                     VerticalAlignment="Top"
+                     Margin="-200,-250,0,0"/>
+
+            <Ellipse Width="450"
+                     Height="450"
+                     Fill="#354C70"
+                     Opacity="0.15"
+                     HorizontalAlignment="Right"
+                     VerticalAlignment="Bottom"
+                     Margin="0,0,-180,-200"/>
+            -->
+
+            <Polygon Width="500"
+         Height="500"
+         Fill="#203B65"
+         Opacity="0.25"
+         HorizontalAlignment="Left"
+         VerticalAlignment="Top"
+         Margin="-200,-250,0,0"
+         Stretch="Fill"
+         Points="
+             150,0 350,0
+             350,25 400,25
+             400,75 450,75
+             450,150 475,150
+             475,350 450,350
+             450,425 400,425
+             400,475 350,475
+             350,500 150,500
+             150,475 100,475
+             100,425 50,425
+             50,350 25,350
+             25,150 50,150
+             50,75 100,75
+             100,25 150,25"/>
+
+            <Polygon Width="450"
+         Height="450"
+         Fill="#354C70"
+         Opacity="0.15"
+         HorizontalAlignment="Right"
+         VerticalAlignment="Bottom"
+         Margin="0,0,-180,-200"
+         Stretch="Fill"
+         Points="
+             135,0 315,0
+             315,22 360,22
+             360,67 405,67
+             405,135 427,135
+             427,315 405,315
+             405,382 360,382
+             360,427 315,427
+             315,450 135,450
+             135,427 90,427
+             90,382 45,382
+             45,315 22,315
+             22,135 45,135
+             45,67 90,67
+             90,22 135,22"/>
+
+        </Grid>
+
+
+        <!-- ====================================== -->
+        <!-- MENU CONTENT                           -->
+        <!-- ====================================== -->
+
+        <Grid Margin="30">
+
+            <Grid.RowDefinitions>
+
+                <RowDefinition Height="*"/>
+
+                <RowDefinition Height="Auto"/>
+
+                <RowDefinition Height="*"/>
+
+            </Grid.RowDefinitions>
+
+
+            <StackPanel Grid.Row="1"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center">
+
+
+                <!-- GAME TITLE -->
+
+                <TextBlock Text="POKEMATCH"
+                           Style="{StaticResource EnglishPixelText}"
+                           FontSize="35"
+                           FontWeight="Bold"
+                           Foreground="{StaticResource MenuAccent}"
+                           HorizontalAlignment="Center"
+                           Margin="0,0,0,12"/>
+
+                <!-- SUBTITLE -->
+
+                <TextBlock Text="A PIXEL MATCHING ADVENTURE"
+                           Style="{StaticResource EnglishPixelText}"
+                           FontSize="13"
+                           Foreground="#A9BDD8"
+                           HorizontalAlignment="Center"
+                           Margin="0,0,0,35"/>
+
+
+                <!-- POKEMON SPRITES -->
+
+                <Grid Margin="0,0,0,20">
+
+                    <Image Source="/Assets/Sprites/25.png"
+                           Width="65"
+                           Height="65"
+                           HorizontalAlignment="Left"
+                           Stretch="Uniform"/>
+
+                    <Image Source="/Assets/Sprites/1.png"
+                           Width="65"
+                           Height="65"
+                           HorizontalAlignment="Right"
+                           Stretch="Uniform"/>
+
+                </Grid>
+
+
+                <!-- MENU BUTTONS -->
+
+                <Button Content="NEW GAME"
+                        Style="{StaticResource PixelMenuButton}"
+                        Command="{Binding NewGameCommand}"/>
+
+                <Button Content="CONTINUE"
+                        Style="{StaticResource PixelMenuButton}"
+                        Command="{Binding ContinueCommand}"/>
+
+                <Button Content="SETTINGS"
+                        Style="{StaticResource PixelMenuButton}"
+                        Command="{Binding SettingsCommand}"/>
+
+                <Button Content="QUIT"
+                        Style="{StaticResource PixelMenuButton}"
+                        Command="{Binding QuitCommand}"/>
+
+
+                <!-- FOOTER -->
+
+                <TextBlock Text="PRESS NEW GAME/CONTINUE TO PLAY"
+                           Style="{StaticResource EnglishPixelText}"
+                           FontSize="10"
+                           Foreground="#8499B7"
+                           HorizontalAlignment="Center"
+                           Margin="0,25,0,0"/>
+
+            </StackPanel>
+
+        </Grid>
+
+    </Grid>
+
+</UserControl>
