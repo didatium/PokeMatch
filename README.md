@@ -6,9 +6,9 @@ Game ghép cặp Pokemon phong cách **Pixel Art** (dựa trên luật chơi Pik
 
 ## 1. Thông tin đồ án
 
-- **Tên đồ án:** PokeMatch — Game ghép cặp Pokemon (Match-2)
-- **Môn học:** IT008 (`[Điền tên môn học / Lớp]`)
-- **Giảng viên hướng dẫn:** `[Điền tên giảng viên]`
+- **Tên đồ án:** PokeMatch — Game ghép cặp Pokemon
+- **Môn học:** `Lập trình trực quan / IT008.R12`
+- **Giảng viên hướng dẫn:** `Nguyễn Tấn Toàn`
 - **Loại ứng dụng:** Windows Desktop (WPF)
 - **Công nghệ & Thư viện:**
   - `.NET 8` (`net8.0-windows`) & **WPF**
@@ -16,7 +16,7 @@ Game ghép cặp Pokemon phong cách **Pixel Art** (dựa trên luật chơi Pik
   - **NAudio** `2.2.1` (mix & cache hiệu ứng âm thanh SFX độ trễ thấp)
   - **MediaPlayer** (nhạc nền BGM lặp, hỗ trợ fade-in / fade-out)
   - **xUnit** `2.9.2` (`222 / 222` unit test & stress test PASS)
-- **Thời gian hoàn thiện:** Tháng 12/2026
+- **Thời gian hoàn thiện:** 13/11/2026 - 14/12/2026
 
 ### Tính năng nổi bật
 - **4 chế độ độ khó** phân biệt theo số loại Pokemon, kích thước bàn cờ và thời gian:
